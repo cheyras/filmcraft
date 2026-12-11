@@ -557,7 +557,7 @@ with different vertex counts hold). Feather, Opacity and Expansion are ordinary 
 frame (Y'CbCr/RGB + metadata) ─► source colour space: Interpret Footage override, else VUI/colr/MKV Colour
   ─► decode table (sRGB/BT.709, PQ, HLG scene light, camera log)
   ─► HLG OOTF (100 cd/m² for iPhone/QuickTime SDR mode, 1000 cd/m² otherwise) ─► 3×3 to working gamut
-  ─► BT.2390 tone map (PQ/log into an SDR sequence) ─► gamut fit
+  ─► BT.2390 tone map (PQ, log and broadcast HLG into an SDR sequence) ─► gamut fit
   ─► QuickTime luminance curve (iPhone mode with Auto Tone Map Media in an SDR sequence)
   ─► effects + compositing in working linear (1.0 = reference white = SDR white = 203 cd/m²)
   ─► monitors: working → SDR BT.709 (tone map from HDR, gamut map from BT.2020)

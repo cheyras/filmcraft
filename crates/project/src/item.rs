@@ -98,6 +98,17 @@ mod hex_u64 {
 }
 
 impl MediaClip {
+    /// Resolve the per-clip HLG look, falling back to QuickTime for Dolby Vision 8.4.
+    pub fn hlg_mode(&self) -> filmcraft_color::HlgSdrMode {
+        self.interpret.hlg_mode.unwrap_or_else(|| {
+            if self.info.video.as_ref().and_then(|v| v.dolby_vision).is_some_and(|dv| dv.is_profile_8_4()) {
+                filmcraft_color::HlgSdrMode::QuickTime
+            } else {
+                filmcraft_color::HlgSdrMode::Broadcast
+            }
+        })
+    }
+
     pub fn frame_rate(&self) -> FrameRate {
         self.interpret.frame_rate.unwrap_or_else(|| self.info.frame_rate())
     }
@@ -313,5 +324,23 @@ impl Bin {
             }
         }
         None
+    }
+}
+
+#[cfg(test)]
+mod hlg_mode_tests {
+    use super::Interpretation;
+    use filmcraft_color::HlgSdrMode;
+
+    #[test]
+    fn project_and_command_use_the_same_quicktime_id() {
+        let interpretation = Interpretation { hlg_mode: Some(HlgSdrMode::QuickTime), ..Default::default() };
+        let encoded = serde_json::to_value(&interpretation).unwrap();
+        assert_eq!(encoded["hlg_mode"], HlgSdrMode::QuickTime.id());
+        let decoded: Interpretation = serde_json::from_value(encoded).unwrap();
+        assert_eq!(decoded.hlg_mode, Some(HlgSdrMode::QuickTime));
+        assert_eq!(HlgSdrMode::parse("quicktime"), Some(HlgSdrMode::QuickTime));
+        assert_eq!(HlgSdrMode::parse("broadcast"), Some(HlgSdrMode::Broadcast));
+        assert!(HlgSdrMode::parse("quickTime").is_none());
     }
 }

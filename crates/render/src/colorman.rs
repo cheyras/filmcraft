@@ -37,18 +37,7 @@ type Key = (ColorSpace, Range, ColorPipeline, Option<u32>, HlgSdrMode);
 
 /// Resolve an HLG clip's SDR look from its Interpret Footage choice or DV 8.4 signature.
 pub fn hlg_mode(project: &Project, item: ItemId) -> HlgSdrMode {
-    project
-        .resolve_media(item)
-        .map(|(_, media, _)| {
-            media.interpret.hlg_mode.unwrap_or_else(|| {
-                if media.info.video.as_ref().and_then(|v| v.dolby_vision).is_some_and(|dv| dv.is_profile_8_4()) {
-                    HlgSdrMode::QuickTime
-                } else {
-                    HlgSdrMode::Broadcast
-                }
-            })
-        })
-        .unwrap_or_default()
+    project.resolve_media(item).map(|(_, media, _)| media.hlg_mode()).unwrap_or_default()
 }
 
 /// The content peak (cd/m²) of an item's HDR metadata (MaxCLL, else the mastering display peak),

@@ -7,7 +7,7 @@
 //!
 //! **Input** ([`InputTransform`]): signal → per-channel decode table (curve) → HLG OOTF
 //! → 3×3 gamut matrix into the working primaries → BT.2390 tone mapping where selected → gamut mapping.
-//! Auto Tone Map uses the original 1000 cd/m² HLG OOTF and BT.2390 for ordinary HLG; iPhone
+//! Auto Tone Map uses the original 1000 cd/m² HLG OOTF and BT.2390 for ordinary HLG;
 //! HLG/Dolby Vision 8.4 uses the calibrated QuickTime SDR path.
 //!
 //! **Output** ([`OutputTransform`]): working linear → display-referred SDR BT.709 for monitors
@@ -33,13 +33,37 @@ use serde::{Deserialize, Serialize};
 /// The SDR interpretation of HLG footage. Auto selection from Dolby Vision metadata belongs to
 /// the renderer; the colour transform receives the resolved choice.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "lowercase")]
 pub enum HlgSdrMode {
     /// Original FilmCraft broadcast path: 1000 cd/m² HLG OOTF then BT.2390 to SDR.
     #[default]
     Broadcast,
-    /// Apple camera HLG / Dolby Vision 8.4 as shown in QuickTime Player.
+    /// HLG / Dolby Vision 8.4 as shown in QuickTime Player.
     QuickTime,
+}
+
+impl HlgSdrMode {
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::Broadcast => "broadcast",
+            Self::QuickTime => "quicktime",
+        }
+    }
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Broadcast => "HLG: 1000-nit + BT.2390",
+            Self::QuickTime => "HLG: match Apple/QuickTime",
+        }
+    }
+
+    pub fn parse(id: &str) -> Option<Self> {
+        match id {
+            "broadcast" => Some(Self::Broadcast),
+            "quicktime" => Some(Self::QuickTime),
+            _ => None,
+        }
+    }
 }
 
 /// BT.2408 HDR reference white.

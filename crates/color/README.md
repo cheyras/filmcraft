@@ -134,7 +134,7 @@ else the mastering peak, clamped to 203…10 000 cd/m²; without metadata 1000 c
   into 0.8–1.0 with a power-1.2 curve. Colours within 80 % of the boundary are untouched.
 * **Display-referred wide-gamut input** and **output from BT.2020 to BT.709** desaturate colours with
   a negative component towards the target luminance (`desaturate_into_gamut`). HLG input mapped
-  into SDR BT.709 also desaturates colours with any component above SDR white. Both operations
+  into SDR BT.709 in QuickTime mode also desaturates colours with any component above SDR white. Both operations
   move a colour only as far as the gamut boundary and preserve in-gamut colours.
 
 ## LUTs

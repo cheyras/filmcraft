@@ -312,8 +312,7 @@ fn interpret(s: &mut Session, p: &Value) -> Result<Value> {
     let hlg_mode = match p.get("hlgMode") {
         None | Some(Value::Null) => None,
         Some(Value::String(v)) if v == "auto" || v.is_empty() => Some(None),
-        Some(Value::String(v)) if v == "quicktime" => Some(Some(HlgSdrMode::QuickTime)),
-        Some(Value::String(v)) if v == "broadcast" => Some(Some(HlgSdrMode::Broadcast)),
+        Some(Value::String(v)) => Some(Some(HlgSdrMode::parse(v).ok_or_else(|| bad(CMD, "hlgMode must be auto, quicktime, or broadcast"))?)),
         Some(_) => return Err(bad(CMD, "hlgMode must be auto, quicktime, or broadcast")),
     };
     let par =
@@ -347,7 +346,7 @@ fn interpret(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({
         "items": items.iter().map(|i| i.0).collect::<Vec<_>>(),
         "colorSpace": first.and_then(|m| m.interpret.color_space).map(|c| c.id()).unwrap_or("auto"),
-        "hlgMode": first.and_then(|m| m.interpret.hlg_mode).map(|m| match m { HlgSdrMode::QuickTime => "quicktime", HlgSdrMode::Broadcast => "broadcast" }).unwrap_or("auto"),
+        "hlgMode": first.and_then(|m| m.interpret.hlg_mode).map(HlgSdrMode::id).unwrap_or("auto"),
         "pixelAspect": first.map(|m| m.pixel_aspect()),
     }))
 }
@@ -374,10 +373,9 @@ fn color_info(s: &mut Session, p: &Value) -> Result<Value> {
     let detected = m.info.video.as_ref().map(|v| ColorSpace::from_info(&v.color));
     let effective = m.interpret.color_space.or(detected);
     let dolby_vision = m.info.video.as_ref().and_then(|v| v.dolby_vision);
-    let hlg_mode =
-        m.interpret.hlg_mode.unwrap_or_else(|| if dolby_vision.is_some_and(|d| d.is_profile_8_4()) { HlgSdrMode::QuickTime } else { HlgSdrMode::Broadcast });
+    let hlg_mode = m.hlg_mode();
     let detected_label = if detected == Some(ColorSpace::Rec2100Hlg) && dolby_vision.is_some_and(|d| d.is_profile_8_4()) {
-        Some("iPhone HDR (HLG + Dolby Vision 8.4)")
+        Some("HLG + Dolby Vision 8.4")
     } else {
         detected.map(|c| c.label())
     };
@@ -385,9 +383,9 @@ fn color_info(s: &mut Session, p: &Value) -> Result<Value> {
         "detected": detected.map(|c| c.id()),
         "detectedLabel": detected_label,
         "dolbyVision": dolby_vision,
-        "hlgMode": if effective == Some(ColorSpace::Rec2100Hlg) { Some(match hlg_mode { HlgSdrMode::QuickTime => "quicktime", HlgSdrMode::Broadcast => "broadcast" }) } else { None },
-        "hlgModeOverride": m.interpret.hlg_mode.map(|m| match m { HlgSdrMode::QuickTime => "quicktime", HlgSdrMode::Broadcast => "broadcast" }),
-        "hlgModeLabel": if effective == Some(ColorSpace::Rec2100Hlg) { Some(match hlg_mode { HlgSdrMode::QuickTime => "HLG: match Apple/QuickTime", HlgSdrMode::Broadcast => "HLG: 1000-nit + BT.2390" }) } else { None },
+        "hlgMode": (effective == Some(ColorSpace::Rec2100Hlg)).then(|| hlg_mode.id()),
+        "hlgModeOverride": m.interpret.hlg_mode.map(HlgSdrMode::id),
+        "hlgModeLabel": (effective == Some(ColorSpace::Rec2100Hlg)).then(|| hlg_mode.label()),
         "metadata": m.info.video.as_ref().map(|v| json!({"transfer": format!("{:?}", v.color.transfer), "primaries": format!("{:?}", v.color.primaries), "matrix": format!("{:?}", v.color.matrix), "range": format!("{:?}", v.color.range)})),
         // which `metadata` values no tag in the file gave (FilmCraft's defaults); null when unknown
         "assumed": m.info.video.as_ref().and_then(|v| v.color_assumed),

@@ -381,6 +381,10 @@
 	Media colour space (from file metadata): {detected}	Medya renk uzayı (dosya üstverisinden): {detected}
 	Override media colour space:	Medya renk uzayını geçersiz kıl:
 	Use file metadata	Dosya üstverisini kullan
+	HLG to SDR look:	HLG'den SDR'ye dönüşüm görünümü:
+	Automatic (Dolby Vision 8.4 uses QuickTime)	Otomatik (Dolby Vision 8.4 QuickTime kullanır)
+	HLG: match Apple/QuickTime	HLG: Apple/QuickTime ile eşleştir
+	HLG: 1000-nit + BT.2390	HLG: 1000 nit + BT.2390
 	Sequence Color Management	Sekans Renk Yönetimi
 	Working Color Space	Çalışma Renk Uzayı
 	Wide gamut color (composite in BT.2020)	Geniş renk gamı (BT.2020 içinde kompozitle)

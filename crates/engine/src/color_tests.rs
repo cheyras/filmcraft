@@ -219,7 +219,7 @@ fn color_info_identifies_hlg_with_dolby_vision_8_4() {
     let info = s.execute("media.colorInfo", json!({"item": item.0})).unwrap();
     assert_eq!(info["detected"], "rec2100-hlg");
     assert_eq!(info["effective"], "rec2100-hlg");
-    assert_eq!(info["detectedLabel"], "iPhone HDR (HLG + Dolby Vision 8.4)");
+    assert_eq!(info["detectedLabel"], "HLG + Dolby Vision 8.4");
     assert_eq!(info["dolbyVision"]["level"], 5);
     assert_eq!(info["dolbyVision"]["baseLayerCompatibilityId"], 4);
     assert_eq!(info["dolbyVision"]["rpuPresent"], true);

@@ -1,10 +1,12 @@
 //! Colour dialogs: Clip ▸ Modify ▸ Interpret Footage… (Color Management) and Sequence ▸ Color
 //! Management… (working space, wide gamut, Auto Tone Map Media). Each applies one engine command
 //! on OK, so it is a single undo step. Automation ids: `colorDialog.space.<id>`,
-//! `colorDialog.working.<id>`, `colorDialog.wideGamut`, `colorDialog.autoToneMap`,
+//! `colorDialog.hlgMode.<id>`, `colorDialog.working.<id>`, `colorDialog.wideGamut`, `colorDialog.autoToneMap`,
 //! `colorDialog.ok`, `colorDialog.cancel`.
 
-use filmcraft_color::{ColorSpace, WorkingSpace};
+use filmcraft_color::{ColorSpace, HlgSdrMode, WorkingSpace};
+use filmcraft_media::MediaKind;
+use filmcraft_project::ItemId;
 use serde_json::{Value, json};
 
 use crate::FilmcraftApp;
@@ -91,19 +93,35 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                             }
                         }
                     });
-                    ui.add_space(6.0);
-                    ui.label(tl!("HLG to SDR look:"));
-                    for (id, label) in [
-                        ("auto", tl!("Automatic (Dolby Vision 8.4 uses QuickTime)")),
-                        ("quicktime", tl!("HLG: match Apple/QuickTime")),
-                        ("broadcast", tl!("HLG: 1000-nit + BT.2390")),
-                    ] {
-                        if radio(app, ui, &format!("colorDialog.hlgMode.{id}"), hlg_mode == id, label) {
-                            *hlg_mode = id.into();
+                    // This setting applies to the entire selection, so every item must be HLG.
+                    let override_space = ColorSpace::parse(color_space);
+                    let show_hlg_mode = !items.is_empty()
+                        && items.iter().all(|id| {
+                            let video = app
+                                .session
+                                .project
+                                .item(ItemId(*id))
+                                .and_then(|item| item.as_media())
+                                .filter(|media| matches!(media.info.kind, MediaKind::Movie | MediaKind::ImageSequence))
+                                .and_then(|media| media.info.video.as_ref());
+                            video.is_some_and(|video| override_space.unwrap_or_else(|| ColorSpace::from_info(&video.color)) == ColorSpace::Rec2100Hlg)
+                        });
+                    if show_hlg_mode {
+                        ui.add_space(6.0);
+                        ui.label(tl!("HLG to SDR look:"));
+                        for (id, label) in [
+                            ("auto", tl!("Automatic (Dolby Vision 8.4 uses QuickTime)")),
+                            (HlgSdrMode::QuickTime.id(), tl!("HLG: match Apple/QuickTime")),
+                            (HlgSdrMode::Broadcast.id(), tl!("HLG: 1000-nit + BT.2390")),
+                        ] {
+                            if radio(app, ui, &format!("colorDialog.hlgMode.{id}"), hlg_mode == id, label) {
+                                *hlg_mode = id.into();
+                            }
                         }
                     }
                     let (ok, cancel) = buttons(app, ui);
                     if ok {
+                        let hlg_mode = show_hlg_mode.then_some(hlg_mode);
                         apply = Some(("clip.interpretFootage", json!({"items": items, "colorSpace": color_space, "hlgMode": hlg_mode})));
                     }
                     close = ok || cancel;

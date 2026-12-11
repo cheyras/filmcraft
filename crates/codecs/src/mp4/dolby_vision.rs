@@ -23,7 +23,9 @@ fn parse_record(record: &[u8]) -> Option<DolbyVisionInfo> {
     if record.len() != 24 {
         return None;
     }
-    let &[1, 0, profile_level, level_flags, compatibility, ..] = record else { return None };
+    // Minor revisions preserve the layout of these fields; only an unknown major version
+    // makes this fixed-offset interpretation unsafe.
+    let &[1, _, profile_level, level_flags, compatibility, ..] = record else { return None };
     Some(DolbyVisionInfo {
         profile: profile_level >> 1,
         level: ((profile_level & 1) << 5) | (level_flags >> 3),
@@ -166,6 +168,15 @@ mod tests {
         record[4] = 0x40;
         record
     };
+
+    #[test]
+    fn accepts_new_minor_versions_but_rejects_unknown_major() {
+        let mut record = RECORD;
+        record[1] = u8::MAX;
+        assert_eq!(parse_record(&record).map(|info| info.profile), Some(8));
+        record[0] = 2;
+        assert!(parse_record(&record).is_none());
+    }
 
     fn atom(kind: &[u8; 4], payload: &[u8]) -> Vec<u8> {
         let mut out = ((payload.len() + 8) as u32).to_be_bytes().to_vec();

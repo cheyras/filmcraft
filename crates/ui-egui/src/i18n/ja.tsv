@@ -398,6 +398,10 @@
 	Media colour space (from file metadata): {detected}	メディアのカラースペース (ファイルのメタデータから): {detected}
 	Override media colour space:	メディアのカラースペースを上書き:
 	Use file metadata	ファイルのメタデータを使用
+	HLG to SDR look:	HLG から SDR への変換時のルック:
+	Automatic (Dolby Vision 8.4 uses QuickTime)	自動 (Dolby Vision 8.4 では QuickTime を使用)
+	HLG: match Apple/QuickTime	HLG: Apple/QuickTime に合わせる
+	HLG: 1000-nit + BT.2390	HLG: 1000 ニト + BT.2390
 	Sequence Color Management	シーケンスのカラーマネジメント
 	Working Color Space	作業用カラースペース
 	Wide gamut color (composite in BT.2020)	広色域カラー (BT.2020 で合成)

@@ -188,11 +188,11 @@ params the menu entries open dialogs (ids `colorDialog.space.<id>`, `colorDialog
 sequence as tone-mapped SDR.
 `media.colorInfo` returns `dolbyVision` when the selected HEVC track in MOV or MP4 signals a
 configuration. Its `profile` and `level` are separate from `baseLayerCompatibilityId`. HLG with
-profile 8 and compatibility ID 4 has the `detectedLabel` `iPhone HDR (HLG + Dolby Vision 8.4)` and
+profile 8 and compatibility ID 4 has the `detectedLabel` `HLG + Dolby Vision 8.4` and
 the `detected` color-space ID `rec2100-hlg`. `hlgMode` gives the resolved SDR look and
 `hlgModeOverride` gives the per-footage choice; `null` means automatic detection. In
-`clip.interpretFootage`, `hlgMode: null` leaves the choice unchanged. Project files serialize the
-QuickTime enum as `quickTime`; control commands use lowercase `quicktime`. Broadcast applies the
+`clip.interpretFootage`, `hlgMode: null` leaves the choice unchanged. Project files and control
+commands use lowercase `quicktime`. Broadcast applies the
 original 1000 cd/m² HLG OOTF followed by BT.2390 SDR roll-off.
 
 **Keyboard shortcuts** (`crates/engine/src/shortcuts.rs`): `shortcuts.list {query?, panel?}`,

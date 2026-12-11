@@ -395,6 +395,10 @@
 	Media colour space (from file metadata): {detected}	Ruang warna media (dari metadata berkas): {detected}
 	Override media colour space:	Timpa ruang warna media:
 	Use file metadata	Gunakan metadata berkas
+	HLG to SDR look:	Tampilan konversi HLG ke SDR:
+	Automatic (Dolby Vision 8.4 uses QuickTime)	Otomatis (Dolby Vision 8.4 menggunakan QuickTime)
+	HLG: match Apple/QuickTime	HLG: samakan dengan Apple/QuickTime
+	HLG: 1000-nit + BT.2390	HLG: 1000 nit + BT.2390
 	Sequence Color Management	Manajemen Warna Sekuens
 	Working Color Space	Ruang Warna Kerja
 	Wide gamut color (composite in BT.2020)	Warna gamut lebar (komposit dalam BT.2020)
