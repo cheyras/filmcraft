@@ -58,10 +58,10 @@ as sRGB and converts to CIELAB D65.
 
 ```sh
 python3.14 docs/color/iphone-hlg/measure.py \
-  --work-root "$HOME/Movies/MAKE-BTS-work/filmcraft-hdr" \
+  --work-root "$WORK_ROOT" \
   --after-revision 0b58bd2c6 \
   --evidence-dir docs/color/iphone-hlg
-cp "$HOME/Movies/MAKE-BTS-work/filmcraft-hdr/report/metrics.json" \
+cp "$WORK_ROOT/report/metrics.json" \
   docs/color/iphone-hlg/metrics.json
 ```
 

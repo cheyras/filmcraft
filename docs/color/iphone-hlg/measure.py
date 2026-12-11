@@ -245,7 +245,7 @@ def main() -> None:
         evidence_dir.mkdir(parents=True, exist_ok=True)
     report = {
         "source": "private IMG_1296.MOV, iPhone HLG BT.2020 with Dolby Vision 8.4; read in place, never copied",
-        "reference": "Chey's QuickTime Player screenshots; both WebPs embed an sRGB ICC profile (verified with Pillow ImageCms)",
+        "reference": "Private QuickTime Player screenshots; both WebPs embed an sRGB ICC profile (verified with Pillow ImageCms)",
         "fit": {
             "frameSeconds": 36.9,
             "heldOutFrameSeconds": 2.0,
