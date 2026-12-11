@@ -1,0 +1,338 @@
+{
+  "source": "private IMG_1296.MOV, iPhone HLG BT.2020 with Dolby Vision 8.4; read in place, never copied",
+  "reference": "Chey's QuickTime Player screenshots; both WebPs embed an sRGB ICC profile (verified with Pillow ImageCms)",
+  "fit": {
+    "frameSeconds": 36.9,
+    "heldOutFrameSeconds": 2.0,
+    "curve": "For working Y <= 0.75: Y_out = 0.7032 * Y^1.1530. Above 0.75: cubic Hermite from fitted value and slope at 0.75 to (1,1) with zero endpoint slope; clamp at 1. Shared multiplier Y_out / Y_in is applied to linear RGB.",
+    "caution": "The final metrics use actual FilmCraft renders, not an offline simulation of this curve."
+  },
+  "method": {
+    "color": "sRGB RGB to CIELAB D65; mean CIEDE2000 across matched pixels",
+    "registration": "QuickTime 36.9 s full-frame 2000x1127 scaled to 1920x1080. At 2.0 s crop the Finder window screenshot at (20,50) to 1960x1102, then scale to 1920x1080. No geometric or temporal warping.",
+    "skinAndWalls": "Fixed rectangular regions in 1920x1080 coordinates; see frame rois. Walls combine neutral beige wall and whiteboard.",
+    "overall": "All 1920x1080 pixels, including compression, frame alignment and moving-subject differences. The 2 s QuickTime crop includes a small HDR badge and rounded window corners.",
+    "hue": "Signed wrapped CIELCh hue angle difference, candidate minus reference. Pixels with C* < 2 in either image are excluded because hue is unstable near neutral. Mean absolute hue is also reported.",
+    "chroma": "CIELCh C* difference, candidate minus reference, over every region pixel; mean absolute chroma is also reported.",
+    "luminance": "Lab L* difference, candidate minus reference.",
+    "beforeCommit": "93639f9df"
+  },
+  "frames": {
+    "36_9": {
+      "seconds": 36.9,
+      "role": "fit",
+      "reference": "qt-reference/quicktime_IMG1296_36.9s.webp",
+      "beforeImage": "report/before_qt_t36_9.png",
+      "afterImage": "report/after_qt_t36_9.png",
+      "referenceSha256": "4a2ae3beb556f1c5e6f9ea46d060e9208d73105824a2ba794fed79b56789c230",
+      "beforeSha256": "3c2cad1d2e4573153d4798057d3c20fce596b67fb2832d1f418427152aa41500",
+      "afterSha256": "6c044e5b91f8ce9f9713c3e35b25265b2bf9e43a9a39cb4b329f97eb5b2f6e88",
+      "rois": {
+        "skin": [
+          [
+            760,
+            345,
+            835,
+            420
+          ]
+        ],
+        "walls": [
+          [
+            455,
+            245,
+            585,
+            395
+          ],
+          [
+            560,
+            60,
+            675,
+            380
+          ],
+          [
+            1170,
+            260,
+            1430,
+            500
+          ]
+        ]
+      },
+      "metrics": {
+        "before": {
+          "overall": {
+            "pixels": 2073600,
+            "meanDeltaE2000": 10.073,
+            "meanSignedLStarDifference": 11.521,
+            "meanSignedChromaDifference": 2.087,
+            "meanAbsoluteChromaDifference": 2.357,
+            "hueComparablePixels": 1862554,
+            "meanSignedHueDifferenceDegrees": -1.145,
+            "meanAbsoluteHueDifferenceDegrees": 8.876
+          },
+          "skin": {
+            "pixels": 5625,
+            "meanDeltaE2000": 14.243,
+            "meanSignedLStarDifference": 13.929,
+            "meanSignedChromaDifference": 7.277,
+            "meanAbsoluteChromaDifference": 7.657,
+            "hueComparablePixels": 5624,
+            "meanSignedHueDifferenceDegrees": -1.234,
+            "meanAbsoluteHueDifferenceDegrees": 4.013
+          },
+          "walls": {
+            "pixels": 115325,
+            "meanDeltaE2000": 9.317,
+            "meanSignedLStarDifference": 12.872,
+            "meanSignedChromaDifference": 0.687,
+            "meanAbsoluteChromaDifference": 0.765,
+            "hueComparablePixels": 92764,
+            "meanSignedHueDifferenceDegrees": -2.85,
+            "meanAbsoluteHueDifferenceDegrees": 7.934
+          }
+        },
+        "after": {
+          "overall": {
+            "pixels": 2073600,
+            "meanDeltaE2000": 2.962,
+            "meanSignedLStarDifference": -0.528,
+            "meanSignedChromaDifference": 0.626,
+            "meanAbsoluteChromaDifference": 1.182,
+            "hueComparablePixels": 1831043,
+            "meanSignedHueDifferenceDegrees": -1.166,
+            "meanAbsoluteHueDifferenceDegrees": 8.638
+          },
+          "skin": {
+            "pixels": 5625,
+            "meanDeltaE2000": 4.709,
+            "meanSignedLStarDifference": 1.385,
+            "meanSignedChromaDifference": 2.502,
+            "meanAbsoluteChromaDifference": 3.627,
+            "hueComparablePixels": 5621,
+            "meanSignedHueDifferenceDegrees": -1.231,
+            "meanAbsoluteHueDifferenceDegrees": 4.018
+          },
+          "walls": {
+            "pixels": 115325,
+            "meanDeltaE2000": 1.064,
+            "meanSignedLStarDifference": -0.125,
+            "meanSignedChromaDifference": 0.179,
+            "meanAbsoluteChromaDifference": 0.439,
+            "hueComparablePixels": 90457,
+            "meanSignedHueDifferenceDegrees": -2.396,
+            "meanAbsoluteHueDifferenceDegrees": 7.433
+          }
+        }
+      },
+      "meanDisplayRgb8": {
+        "reference": {
+          "overall": [
+            128,
+            122,
+            119
+          ],
+          "skin": [
+            138,
+            94,
+            85
+          ],
+          "walls": [
+            173,
+            174,
+            171
+          ]
+        },
+        "before": {
+          "overall": [
+            160,
+            152,
+            147
+          ],
+          "skin": [
+            187,
+            125,
+            113
+          ],
+          "walls": [
+            209,
+            209,
+            206
+          ]
+        },
+        "after": {
+          "overall": [
+            128,
+            121,
+            118
+          ],
+          "skin": [
+            146,
+            96,
+            87
+          ],
+          "walls": [
+            173,
+            173,
+            171
+          ]
+        }
+      },
+      "comparisonPng": "comparison_qt_t36_9.png",
+      "summaryPng": "summary_qt_t36_9.png"
+    },
+    "2": {
+      "seconds": 2.0,
+      "role": "held_out",
+      "reference": "qt-reference/quicktime_IMG1296_02.0s_finder-window.webp",
+      "beforeImage": "report/before_qt_t2.png",
+      "afterImage": "report/after_qt_t2.png",
+      "referenceSha256": "7a2d498a285d5ffa2b1c665a940674e9efa086db6b5af6ff57ff37143c7072e5",
+      "beforeSha256": "ef91e113e2022fc3ac82ed50006b96864fa6602f5384457ea68e87de4bc63093",
+      "afterSha256": "dd1712a98ca20e24db6df21145221b2a69710b27e295edc4124eb43454d14790",
+      "rois": {
+        "skin": [
+          [
+            680,
+            350,
+            750,
+            440
+          ]
+        ],
+        "walls": [
+          [
+            345,
+            230,
+            420,
+            355
+          ],
+          [
+            1030,
+            235,
+            1200,
+            400
+          ]
+        ]
+      },
+      "metrics": {
+        "before": {
+          "overall": {
+            "pixels": 2073600,
+            "meanDeltaE2000": 9.533,
+            "meanSignedLStarDifference": 11.175,
+            "meanSignedChromaDifference": 2.381,
+            "meanAbsoluteChromaDifference": 2.46,
+            "hueComparablePixels": 1840044,
+            "meanSignedHueDifferenceDegrees": -1.484,
+            "meanAbsoluteHueDifferenceDegrees": 6.838
+          },
+          "skin": {
+            "pixels": 6300,
+            "meanDeltaE2000": 13.267,
+            "meanSignedLStarDifference": 13.266,
+            "meanSignedChromaDifference": 7.136,
+            "meanAbsoluteChromaDifference": 7.154,
+            "hueComparablePixels": 6300,
+            "meanSignedHueDifferenceDegrees": -1.965,
+            "meanAbsoluteHueDifferenceDegrees": 2.919
+          },
+          "walls": {
+            "pixels": 37425,
+            "meanDeltaE2000": 9.306,
+            "meanSignedLStarDifference": 12.256,
+            "meanSignedChromaDifference": 1.577,
+            "meanAbsoluteChromaDifference": 1.661,
+            "hueComparablePixels": 27746,
+            "meanSignedHueDifferenceDegrees": -2.883,
+            "meanAbsoluteHueDifferenceDegrees": 5.473
+          }
+        },
+        "after": {
+          "overall": {
+            "pixels": 2073600,
+            "meanDeltaE2000": 2.02,
+            "meanSignedLStarDifference": -0.749,
+            "meanSignedChromaDifference": 0.645,
+            "meanAbsoluteChromaDifference": 0.961,
+            "hueComparablePixels": 1807603,
+            "meanSignedHueDifferenceDegrees": -1.633,
+            "meanAbsoluteHueDifferenceDegrees": 6.703
+          },
+          "skin": {
+            "pixels": 6300,
+            "meanDeltaE2000": 2.072,
+            "meanSignedLStarDifference": 0.884,
+            "meanSignedChromaDifference": 2.143,
+            "meanAbsoluteChromaDifference": 2.227,
+            "hueComparablePixels": 6300,
+            "meanSignedHueDifferenceDegrees": -1.956,
+            "meanAbsoluteHueDifferenceDegrees": 2.93
+          },
+          "walls": {
+            "pixels": 37425,
+            "meanDeltaE2000": 1.386,
+            "meanSignedLStarDifference": -0.696,
+            "meanSignedChromaDifference": 0.432,
+            "meanAbsoluteChromaDifference": 0.712,
+            "hueComparablePixels": 26757,
+            "meanSignedHueDifferenceDegrees": -2.628,
+            "meanAbsoluteHueDifferenceDegrees": 5.238
+          }
+        }
+      },
+      "meanDisplayRgb8": {
+        "reference": {
+          "overall": [
+            127,
+            120,
+            117
+          ],
+          "skin": [
+            130,
+            88,
+            76
+          ],
+          "walls": [
+            170,
+            165,
+            159
+          ]
+        },
+        "before": {
+          "overall": [
+            159,
+            148,
+            143
+          ],
+          "skin": [
+            176,
+            116,
+            101
+          ],
+          "walls": [
+            205,
+            198,
+            191
+          ]
+        },
+        "after": {
+          "overall": [
+            126,
+            118,
+            114
+          ],
+          "skin": [
+            136,
+            88,
+            77
+          ],
+          "walls": [
+            168,
+            163,
+            157
+          ]
+        }
+      },
+      "comparisonPng": "comparison_qt_t2.png",
+      "summaryPng": "summary_qt_t2.png"
+    }
+  }
+}

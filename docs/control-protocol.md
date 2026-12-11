@@ -190,7 +190,10 @@ sequence as tone-mapped SDR.
 configuration. Its `profile` and `level` are separate from `baseLayerCompatibilityId`. HLG with
 profile 8 and compatibility ID 4 has the `detectedLabel` `iPhone HDR (HLG + Dolby Vision 8.4)` and
 the `detected` color-space ID `rec2100-hlg`. `hlgMode` gives the resolved SDR look and
-`hlgModeOverride` gives the per-footage choice; `null` means automatic detection.
+`hlgModeOverride` gives the per-footage choice; `null` means automatic detection. In
+`clip.interpretFootage`, `hlgMode: null` leaves the choice unchanged. Project files serialize the
+QuickTime enum as `quickTime`; control commands use lowercase `quicktime`. Broadcast applies the
+original 1000 cd/m² HLG OOTF followed by BT.2390 SDR roll-off.
 
 **Keyboard shortcuts** (`crates/engine/src/shortcuts.rs`): `shortcuts.list {query?, panel?}`,
 `shortcuts.get`, `shortcuts.set {command, keys, panel?, add?, keepConflicts?}`, `shortcuts.clear`,

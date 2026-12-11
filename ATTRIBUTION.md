@@ -9,6 +9,9 @@ iconography, images or other Adobe assets; open licences only; every asset attri
 
 | Asset | Author | Source | Licence |
 |---|---|---|---|
+| `docs/color/iphone-hlg/metrics.json` | FilmCraft contributors, using Chey Rasmussen's private reference | Original aggregate measurement data; no frame pixels | MIT OR Apache-2.0 |
+| `docs/color/iphone-hlg/summary_qt_t36_9.png` | FilmCraft contributors, using Chey Rasmussen's private reference | Original aggregate color and metric diagram; no frame pixels | MIT OR Apache-2.0 |
+| `docs/color/iphone-hlg/summary_qt_t2.png` | FilmCraft contributors, using Chey Rasmussen's private reference | Original aggregate color and metric diagram; no frame pixels | MIT OR Apache-2.0 |
 | `crates/ui-egui/src/i18n/sv.tsv` | FilmCraft contributors | Original work: clean-room Swedish interface translations | MIT OR Apache-2.0 |
 | `crates/ui-egui/src/i18n/it.tsv` | FilmCraft contributors | Original work: clean-room Italian interface translations | MIT OR Apache-2.0 |
 | `crates/ui-egui/src/i18n/tr.tsv` | FilmCraft contributors | Original work: clean-room Turkish interface translations | MIT OR Apache-2.0 |

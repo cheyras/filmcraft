@@ -824,7 +824,7 @@ pub enum ColorDialog {
     Interpret {
         items: Vec<u64>,
         color_space: String,
-        #[serde(default)]
+        #[serde(default = "auto_hlg_mode")]
         hlg_mode: String,
     },
     /// `sequence.colorSettings`.
@@ -993,6 +993,10 @@ fn yes() -> bool {
     true
 }
 
+fn auto_hlg_mode() -> String {
+    "auto".into()
+}
+
 impl Default for UiState {
     fn default() -> Self {
         Self {
@@ -1068,5 +1072,17 @@ impl Default for UiState {
             project_panel: Default::default(),
             media_browser: Default::default(),
         }
+    }
+}
+
+#[cfg(test)]
+mod hlg_dialog_tests {
+    use super::ColorDialog;
+
+    #[test]
+    fn restored_interpret_dialog_selects_automatic_hlg() {
+        let json = r#"{"Interpret":{"items":[1],"color_space":"auto"}}"#;
+        let dialog: ColorDialog = serde_json::from_str(json).unwrap();
+        assert!(matches!(dialog, ColorDialog::Interpret { hlg_mode, .. } if hlg_mode == "auto"));
     }
 }

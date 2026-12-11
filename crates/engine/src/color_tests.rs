@@ -231,6 +231,9 @@ fn color_info_identifies_hlg_with_dolby_vision_8_4() {
     let broadcast = s.execute("media.colorInfo", json!({"item": item.0})).unwrap();
     assert_eq!(broadcast["hlgMode"], "broadcast");
     assert_eq!(broadcast["hlgModeOverride"], "broadcast");
+    assert_eq!(broadcast["hlgModeLabel"], "HLG: 1000-nit + BT.2390");
+    s.execute("clip.interpretFootage", json!({"hlgMode": null, "pixelAspect": "file"})).unwrap();
+    assert_eq!(s.execute("media.colorInfo", json!({"item": item.0})).unwrap()["hlgModeOverride"], "broadcast");
     s.execute("clip.interpretFootage", json!({"hlgMode": "auto"})).unwrap();
     assert_eq!(s.execute("media.colorInfo", json!({"item": item.0})).unwrap()["hlgMode"], "quicktime");
     assert!(s.execute("clip.interpretFootage", json!({"hlgMode": "bad"})).is_err());

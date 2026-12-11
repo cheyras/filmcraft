@@ -567,7 +567,7 @@ frame (Y'CbCr/RGB + metadata) ─► source colour space: Interpret Footage over
 - **Model.** `SequenceSettings::color` (`ColorPipeline`: working space Rec. 709 / Rec. 2100 PQ /
   Rec. 2100 HLG, wide gamut, auto tone map) and `Interpretation::color_space` (per media item;
   `None` = from metadata). HLG interpretation is automatic from the Dolby Vision 8.4 signature,
-  or selectable per clip as "HLG: match Apple/QuickTime" / "HLG: BT.2408 broadcast".
+  or selectable per clip as "HLG: match Apple/QuickTime" / "HLG: 1000-nit + BT.2390".
   Commands: `sequence.colorSettings`, `clip.interpretFootage`, `color.spaces`, `media.colorInfo`.
   Where no tag in a file gives the matrix, transfer or
   primaries, the metadata holds a default (BT.709 transfer and primaries, the matrix by frame

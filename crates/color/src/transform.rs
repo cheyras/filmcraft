@@ -6,8 +6,9 @@
 //! simply values above 1.0. Log media decodes to scene-linear reflectance (18 % grey = 0.18).
 //!
 //! **Input** ([`InputTransform`]): signal → per-channel decode table (curve) → HLG OOTF
-//! → 3×3 gamut matrix into the working primaries → PQ/log tone mapping → gamut mapping.
-//! Auto Tone Map chooses the SDR OOTF for HLG or enables the PQ/log tone map in SDR sequences.
+//! → 3×3 gamut matrix into the working primaries → BT.2390 tone mapping where selected → gamut mapping.
+//! Auto Tone Map uses the original 1000 cd/m² HLG OOTF and BT.2390 for ordinary HLG; iPhone
+//! HLG/Dolby Vision 8.4 uses the calibrated QuickTime SDR path.
 //!
 //! **Output** ([`OutputTransform`]): working linear → display-referred SDR BT.709 for monitors
 //! (tone mapping from HDR working spaces, gamut mapping from wide gamut), or → encoded PQ/HLG
@@ -16,8 +17,9 @@
 //! BT.2020 working space) come back exactly.
 //!
 //! **Tone mapping** scales RGB by a single ratio to preserve chromaticity. HLG input into an SDR
-//! working space uses the BT.2100 OOTF with the system gamma for a 100 cd/m² display.
-//! PQ/log input and HDR monitoring use the ITU-R BT.2390 EETF on max(R,G,B). **Gamut
+//! working space uses the BT.2100 OOTF with the system gamma for a 100 cd/m² display only in
+//! QuickTime mode. Ordinary HLG, PQ/log input and HDR monitoring use the ITU-R BT.2390 EETF
+//! on max(R,G,B). **Gamut
 //! compression** pulls out-of-gamut colours (negative components after the matrix) towards the
 //! achromatic axis with a per-channel distance compression after the ACES Reference Gamut
 //! Compression (threshold 0.8, limit 1.25, power 1.2); colours inside 80 % of the gamut boundary
@@ -33,7 +35,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum HlgSdrMode {
-    /// BT.2408 broadcast conversion: 75% HLG is SDR diffuse white.
+    /// Original FilmCraft broadcast path: 1000 cd/m² HLG OOTF then BT.2390 to SDR.
     #[default]
     Broadcast,
     /// Apple camera HLG / Dolby Vision 8.4 as shown in QuickTime Player.
@@ -52,6 +54,27 @@ const HLG_SDR_GAMMA: f64 = 0.845_906_630_892_968_4;
 // after the SDR OOTF and gamut fit; one shared RGB factor keeps the hue direction unchanged.
 const QUICKTIME_LUMA_SCALE: f32 = 0.7032;
 const QUICKTIME_LUMA_EXPONENT_MINUS_ONE: f32 = 0.1530;
+// Indoor calibration constrains the curve below this luminance. The upper segment is a
+// monotonic cubic Hermite shoulder, tangent to the fitted curve here and flat at peak white.
+const QUICKTIME_SHOULDER_START: f32 = 0.75;
+
+#[inline]
+fn quicktime_luma(y: f32) -> f32 {
+    if y <= QUICKTIME_SHOULDER_START {
+        return QUICKTIME_LUMA_SCALE * y.powf(1.0 + QUICKTIME_LUMA_EXPONENT_MINUS_ONE);
+    }
+    if y >= 1.0 {
+        return 1.0;
+    }
+    let x = QUICKTIME_SHOULDER_START;
+    let h = 1.0 - x;
+    let t = (y - x) / h;
+    let t2 = t * t;
+    let t3 = t2 * t;
+    let start = QUICKTIME_LUMA_SCALE * x.powf(1.0 + QUICKTIME_LUMA_EXPONENT_MINUS_ONE);
+    let slope = QUICKTIME_LUMA_SCALE * (1.0 + QUICKTIME_LUMA_EXPONENT_MINUS_ONE) * x.powf(QUICKTIME_LUMA_EXPONENT_MINUS_ONE);
+    (2.0 * t3 - 3.0 * t2 + 1.0) * start + (t3 - 2.0 * t2 + t) * h * slope + (-2.0 * t3 + 3.0 * t2)
+}
 /// Source peak assumed when tone mapping log media: the curve's own peak, capped here so the
 /// BT.2390 knee starts above mid grey (≈ 45 cd/m², i.e. 0.22 in working units).
 pub const LOG_PEAK_NITS: f64 = 4000.0;
@@ -273,7 +296,7 @@ impl InputTransform {
             Curve::Log(c) => (c.peak_linear() * REFERENCE_WHITE_NITS).clamp(REFERENCE_WHITE_NITS, LOG_PEAK_NITS),
             _ => REFERENCE_WHITE_NITS,
         };
-        let tone = (auto_tone && curve != Curve::Hlg).then(|| ToneMap::new(peak, REFERENCE_WHITE_NITS));
+        let tone = (auto_tone && !hlg_quicktime).then(|| ToneMap::new(if curve == Curve::Hlg { HDR_PEAK_NITS } else { peak }, REFERENCE_WHITE_NITS));
         let wider = !identity_matrix && !gamut_within(src.gamut(), wg);
         // camera gamuts (log media) get the soft compression; display gamuts keep their in-gamut
         // colours exactly (BT.709 content in a BT.2020 file comes back unchanged)
@@ -289,7 +312,7 @@ impl InputTransform {
             compress,
             desaturate,
             working_luma: luma,
-            limit_sdr_gamut: hlg_sdr && desaturate.is_some(),
+            limit_sdr_gamut: hlg_quicktime && desaturate.is_some(),
             quicktime_curve: hlg_quicktime,
         }
     }
@@ -326,7 +349,9 @@ impl InputTransform {
         if self.quicktime_curve {
             let y = luminance(c, self.working_luma);
             if y > 0.0 {
-                c = c.map(|v| v * QUICKTIME_LUMA_SCALE * y.powf(QUICKTIME_LUMA_EXPONENT_MINUS_ONE));
+                let scale = quicktime_luma(y) / y;
+                c = c.map(|v| v * scale);
+                c = desaturate_highlight(c, self.working_luma);
             }
         }
         c
@@ -535,11 +560,11 @@ mod tests {
     }
 
     #[test]
-    fn hlg_sdr_modes_keep_broadcast_white_and_quicktime_darker() {
+    fn hlg_sdr_modes_keep_original_broadcast_rolloff_and_quicktime_darker() {
         let broadcast = InputTransform::new(ColorSpace::Rec2100Hlg, Range::Full, &ColorPipeline::REC709, None);
         let quicktime = InputTransform::with_hlg_mode(ColorSpace::Rec2100Hlg, Range::Full, &ColorPipeline::REC709, None, HlgSdrMode::QuickTime);
         let white = broadcast.convert([0.75; 3]);
-        assert!(white.iter().all(|v| (v - 1.0).abs() < 0.02), "BT.2408 diffuse white: {white:?}");
+        assert!(white.iter().all(|v| (v - 0.7837).abs() < 0.001), "BT.2390 roll-off: {white:?}");
         let qt = quicktime.convert([0.75; 3]);
         assert!(qt.iter().all(|v| (0.15..0.3).contains(v)), "QuickTime midtone: {qt:?}");
         assert!(qt[0] < white[0]);
@@ -555,7 +580,38 @@ mod tests {
             assert!(current > previous, "{i}: {current} follows {previous}");
             previous = current;
         }
-        assert!((previous - QUICKTIME_LUMA_SCALE).abs() < 1e-5);
+        assert!((previous - 1.0).abs() < 1e-5);
+        let x = QUICKTIME_SHOULDER_START;
+        let curve = |v: f32| QUICKTIME_LUMA_SCALE * v.powf(1.0 + QUICKTIME_LUMA_EXPONENT_MINUS_ONE);
+        let eps = 0.0001;
+        let slope_below = (quicktime_luma(x) - quicktime_luma(x - eps)) / eps;
+        let slope_above = (quicktime_luma(x + eps) - quicktime_luma(x)) / eps;
+        assert!((quicktime_luma(x) - curve(x)).abs() < 1e-6);
+        assert!((slope_below - slope_above).abs() < 0.002, "shoulder must be C1 continuous: {slope_below} vs {slope_above}");
+    }
+
+    #[test]
+    fn broadcast_hlg_matches_origin_main_bits() {
+        // Generated with InputTransform::new on origin/main 57dc82ea2, Rec2100Hlg full range
+        // into ColorPipeline::REC709. Any change here would alter existing non-iPhone projects.
+        let t = InputTransform::with_hlg_mode(ColorSpace::Rec2100Hlg, Range::Full, &ColorPipeline::REC709, None, HlgSdrMode::Broadcast);
+        let cases = [
+            ([0.0; 3], [0, 0, 0]),
+            ([0.1; 3], [1001125013, 1001125014, 1001125014]),
+            ([0.25; 3], [1027723054, 1027723053, 1027723054]),
+            ([0.5; 3], [1048558704, 1048558704, 1048558706]),
+            ([0.75; 3], [1061724771, 1061724771, 1061724774]),
+            ([0.9; 3], [1065070331, 1065070328, 1065070331]),
+            ([1.0; 3], [1065353215, 1065353215, 1065353216]),
+            ([0.7, 0.45, 0.35], [1061316603, 1040380936, 1035367733]),
+            ([0.6, 0.5, 0.4], [1056516558, 1047755810, 1041812344]),
+            ([0.2, 0.7, 0.3], [855638016, 1058319072, 1045121495]),
+            ([0.95, 0.85, 0.65], [1065350366, 1054017755, 1039946545]),
+        ];
+        for (signal, bits) in cases {
+            assert_eq!(t.convert(signal).map(f32::to_bits), bits, "main regression for {signal:?}");
+        }
+        assert_eq!(t.gpu_params().and_then(|p| p.tone), Some((1000.0, 203.0)));
     }
 
     #[test]
@@ -644,11 +700,11 @@ mod tests {
         let hlg = p(ColorSpace::Rec2100Hlg).unwrap();
         assert_eq!(hlg.curve, GpuCurve::Hlg);
         assert!(hlg.hlg.is_some() && hlg.matrix.is_some() && hlg.desaturate.is_some());
-        assert_eq!(hlg.tone, None);
+        assert_eq!(hlg.tone, Some((1000.0, REFERENCE_WHITE_NITS as f32)));
         let ootf = hlg.hlg.unwrap();
         assert!((ootf.scale - (HDR_PEAK_NITS / REFERENCE_WHITE_NITS) as f32).abs() < 1e-4);
         assert_eq!(ootf.gamma_minus_one, 0.2);
-        assert!(hlg.limit_sdr_gamut);
+        assert!(!hlg.limit_sdr_gamut);
         assert!(!hlg.quicktime_curve);
         let qt =
             InputTransform::with_hlg_mode(ColorSpace::Rec2100Hlg, Range::Limited, &ColorPipeline::REC709, None, HlgSdrMode::QuickTime).gpu_params().unwrap();
@@ -661,9 +717,11 @@ mod tests {
             let t = InputTransform::new(ColorSpace::Rec2100Hlg, Range::Limited, &pipeline, None);
             let p = t.gpu_params().unwrap();
             let ootf = p.hlg.unwrap();
-            assert_eq!(p.tone, None);
+            let tone_map = pipeline.auto_tone_map && !pipeline.working.is_hdr();
+            assert_eq!(p.tone, tone_map.then_some((HDR_PEAK_NITS as f32, REFERENCE_WHITE_NITS as f32)));
             assert!(!p.limit_sdr_gamut);
-            assert!((t.convert([0.75; 3])[0] - 1.0).abs() < 0.01);
+            let expected_white = if tone_map { 0.7837 } else { 1.0 };
+            assert!((t.convert([0.75; 3])[0] - expected_white).abs() < 0.01);
             assert_eq!(ootf.gamma_minus_one, 0.2);
         }
         let pq = InputTransform::new(ColorSpace::Rec2100Pq, Range::Limited, &ColorPipeline::REC709, Some(4000.0)).gpu_params().unwrap();

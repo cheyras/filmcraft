@@ -627,8 +627,8 @@ impl GpuCompositor {
         let footprint = (1.0 / sx.min(sy).max(1e-6)) as f32;
         let taps = if footprint > 1.25 { footprint.ceil().min(4.0) } else { 1.0 };
         let _ = Matrix::Bt709;
-        // colour management (q0..q6), stage by stage as `InputTransform::apply`
-        let q = src.input.map_or([0.0; 28], |p| {
+        // colour management (q0..q7), stage by stage as `InputTransform::apply`
+        let q = src.input.map_or([0.0; 32], |p| {
             let curve = match p.curve {
                 filmcraft_color::GpuCurve::Sdr => 0.0,
                 filmcraft_color::GpuCurve::Linear => 1.0,
@@ -638,7 +638,7 @@ impl GpuCompositor {
             let (hl, hk, hg) = p.hlg.map_or(([0.0; 3], 0.0, 0.0), |h| (h.luma, h.scale, h.gamma_minus_one));
             let mx = p.matrix.unwrap_or([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]);
             let (sp, dp) = p.tone.unwrap_or((0.0, 0.0));
-            let dl = p.desaturate.unwrap_or(p.working_luma);
+            let dl = p.desaturate.unwrap_or([0.0; 3]);
             let on = |b: bool| if b { 1.0 } else { 0.0 };
             #[rustfmt::skip]
             let q = [
@@ -649,6 +649,7 @@ impl GpuCompositor {
                 mx[2][0], mx[2][1], mx[2][2], dp,
                 dl[0], dl[1], dl[2], on(p.desaturate.is_some()),
                 hg, on(p.limit_sdr_gamut), on(p.quicktime_curve), 0.0,
+                p.working_luma[0], p.working_luma[1], p.working_luma[2], 0.0,
             ];
             q
         });
@@ -1210,8 +1211,8 @@ struct SrcInfo {
     input: Option<filmcraft_color::GpuInputParams>,
 }
 
-/// Floats in a layer's uniform block (`U` in `composite.wgsl`: 14 vec4).
-const UNIFORM_FLOATS: usize = 56;
+/// Floats in a layer's uniform block (`U` in `composite.wgsl`: 15 vec4).
+const UNIFORM_FLOATS: usize = 60;
 
 /// Poll a future once: wgpu's native error scopes resolve immediately. `None` if it is still
 /// pending (then the caller assumes the worst).

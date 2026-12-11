@@ -96,7 +96,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                     for (id, label) in [
                         ("auto", tl!("Automatic (Dolby Vision 8.4 uses QuickTime)")),
                         ("quicktime", tl!("HLG: match Apple/QuickTime")),
-                        ("broadcast", tl!("HLG: BT.2408 broadcast")),
+                        ("broadcast", tl!("HLG: 1000-nit + BT.2390")),
                     ] {
                         if radio(app, ui, &format!("colorDialog.hlgMode.{id}"), hlg_mode == id, label) {
                             *hlg_mode = id.into();

@@ -246,7 +246,8 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
 - **Known HLG round trip:** FilmCraft exports HLG using the 1000 cd/m² inverse OOTF. If that
   export is re-imported into a Rec. 709 sequence with the per-clip "HLG: match Apple/QuickTime"
   interpretation, the different SDR display transform darkens the image. The automatic path
-  treats an HLG export without the Dolby Vision 8.4 iPhone signature as BT.2408 broadcast;
+  treats an HLG export without the Dolby Vision 8.4 iPhone signature with the original
+  1000 cd/m² OOTF and BT.2390 SDR roll-off;
   preserving the look of an explicitly QuickTime-interpreted clip across an HLG export and
   re-import remains open.
 - **Estimate:** 60–110 h. Doc: [file-format-parity.md](file-format-parity.md).
