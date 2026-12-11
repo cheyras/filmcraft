@@ -638,7 +638,7 @@ impl GpuCompositor {
             let (hl, hk, hg) = p.hlg.map_or(([0.0; 3], 0.0, 0.0), |h| (h.luma, h.scale, h.gamma_minus_one));
             let mx = p.matrix.unwrap_or([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]);
             let (sp, dp) = p.tone.unwrap_or((0.0, 0.0));
-            let dl = p.desaturate.unwrap_or([0.0; 3]);
+            let dl = p.desaturate.unwrap_or(p.working_luma);
             let on = |b: bool| if b { 1.0 } else { 0.0 };
             #[rustfmt::skip]
             let q = [
@@ -648,7 +648,7 @@ impl GpuCompositor {
                 mx[1][0], mx[1][1], mx[1][2], sp,
                 mx[2][0], mx[2][1], mx[2][2], dp,
                 dl[0], dl[1], dl[2], on(p.desaturate.is_some()),
-                hg, on(p.limit_sdr_gamut), 0.0, 0.0,
+                hg, on(p.limit_sdr_gamut), on(p.quicktime_curve), 0.0,
             ];
             q
         });
@@ -1210,7 +1210,7 @@ struct SrcInfo {
     input: Option<filmcraft_color::GpuInputParams>,
 }
 
-/// Floats in a layer's uniform block (`U` in `composite.wgsl`: 13 vec4).
+/// Floats in a layer's uniform block (`U` in `composite.wgsl`: 14 vec4).
 const UNIFORM_FLOATS: usize = 56;
 
 /// Poll a future once: wgpu's native error scopes resolve immediately. `None` if it is still

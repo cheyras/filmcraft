@@ -22,7 +22,7 @@ struct U {
     q3: vec4<f32>,   // gamut matrix row 1, tone-mapping source peak cd/m²
     q4: vec4<f32>,   // gamut matrix row 2, tone-mapping target peak cd/m²
     q5: vec4<f32>,   // desaturation luma weights, desaturation on
-    q6: vec4<f32>,   // HLG OOTF gamma − 1, SDR highlight desaturation on, unused, unused
+    q6: vec4<f32>,   // HLG OOTF gamma − 1, SDR highlight fit, QuickTime curve, unused
 };
 
 @group(0) @binding(0) var<uniform> u: U;
@@ -172,6 +172,10 @@ fn managed(rgb: vec3<f32>) -> vec3<f32> {
                 c = y + (c - y) * ((1.0 - y) / (peak - y));
             }
         }
+    }
+    if u.q6.z > 0.5 {
+        let y = dot(u.q5.xyz, c);
+        if y > 0.0 { c = c * (0.7032 * pow(y, 0.1530)); }
     }
     return c;
 }

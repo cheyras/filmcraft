@@ -243,6 +243,12 @@ platforms** G4, G9, G17; **performance** G16; **ecosystem** G11; **measurement**
   explicit 128/255 alpha threshold; decoded synthetic animation tests cover moving transparent
   regions and clearing prior frames. Partial transparency remains a GIF limitation. See the
   [export README](../crates/export/README.md). No readiness estimate changes.
+- **Known HLG round trip:** FilmCraft exports HLG using the 1000 cd/m² inverse OOTF. If that
+  export is re-imported into a Rec. 709 sequence with the per-clip "HLG: match Apple/QuickTime"
+  interpretation, the different SDR display transform darkens the image. The automatic path
+  treats an HLG export without the Dolby Vision 8.4 iPhone signature as BT.2408 broadcast;
+  preserving the look of an explicitly QuickTime-interpreted clip across an HLG export and
+  re-import remains open.
 - **Estimate:** 60–110 h. Doc: [file-format-parity.md](file-format-parity.md).
 
 ## G14. Localization: 3 of the 12 key languages missing (Hindi, Arabic, Vietnamese)

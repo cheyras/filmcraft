@@ -9,7 +9,7 @@
 //! Lumetri Color configured as the preset to clips (one undo step), `lumetri.presetThumbnails`
 //! renders a folder's thumbnail grid (our Lumetri on the procedural preview picture) to a PNG.
 
-use filmcraft_color::{ColorSpace, Lut, LutFormat, WorkingSpace};
+use filmcraft_color::{ColorSpace, HlgSdrMode, Lut, LutFormat, WorkingSpace};
 use filmcraft_project::{ClipId, ItemId, ItemKind, ParamValue, ProjectLut, TrackKind};
 use serde_json::{Value, json};
 
@@ -40,7 +40,7 @@ pub(crate) fn commands() -> Vec<CommandSpec> {
             "clip.interpretFootage",
             "Interpret Footage…",
             &["Clip", "Modify"],
-            r#"{"items":[id]?,"colorSpace":"auto"|"<color space id>"?,"pixelAspect":[num,den]|"file"?}"#,
+            r#"{"items":[id]?,"colorSpace":"auto"|"<color space id>"?,"hlgMode":"auto"|"quicktime"|"broadcast"?,"pixelAspect":[num,den]|"file"?}"#,
             has_footage,
             interpret,
         ),
@@ -295,8 +295,8 @@ pub(crate) fn footage_targets(s: &Session, p: &Value) -> Vec<ItemId> {
     v
 }
 
-/// `clip.interpretFootage`: the colour space (`colorSpace`) and / or the pixel aspect ratio
-/// (`pixelAspect`) the footage is interpreted with. `"auto"` / `"file"` go back to the file's
+/// `clip.interpretFootage`: colour space (`colorSpace`), HLG SDR look (`hlgMode`), and/or pixel
+/// aspect ratio (`pixelAspect`). `"auto"` / `"file"` go back to the file's
 /// metadata; a parameter left out keeps its current interpretation.
 fn interpret(s: &mut Session, p: &Value) -> Result<Value> {
     const CMD: &str = "clip.interpretFootage";
@@ -309,6 +309,13 @@ fn interpret(s: &mut Session, p: &Value) -> Result<Value> {
         Some("auto") | Some("") => Some(None),
         Some(c) => Some(Some(ColorSpace::parse(c).ok_or_else(|| bad(CMD, format!("unknown colour space `{c}`")))?)),
     };
+    let hlg_mode = match p.get("hlgMode") {
+        None => None,
+        Some(Value::String(v)) if v == "auto" || v.is_empty() => Some(None),
+        Some(Value::String(v)) if v == "quicktime" => Some(Some(HlgSdrMode::QuickTime)),
+        Some(Value::String(v)) if v == "broadcast" => Some(Some(HlgSdrMode::Broadcast)),
+        Some(_) => return Err(bad(CMD, "hlgMode must be auto, quicktime, or broadcast")),
+    };
     let par =
         match p.get("pixelAspect") {
             None | Some(Value::Null) => None,
@@ -317,14 +324,17 @@ fn interpret(s: &mut Session, p: &Value) -> Result<Value> {
                 bad(CMD, format!("pixelAspect must be [num, den] between 1:{0} and {0}:1, or \"file\"", filmcraft_project::MAX_PIXEL_ASPECT))
             })?)),
         };
-    if cs.is_none() && par.is_none() {
-        return Err(bad(CMD, "need `colorSpace` (auto or a colour space id) or `pixelAspect`"));
+    if cs.is_none() && hlg_mode.is_none() && par.is_none() {
+        return Err(bad(CMD, "need `colorSpace`, `hlgMode`, or `pixelAspect`"));
     }
     s.edit("Interpret Footage", |pr, _| {
         for i in &items {
             if let Some(ItemKind::Media(m)) = pr.item_mut(*i).map(|it| &mut it.kind) {
                 if let Some(cs) = cs {
                     m.interpret.color_space = cs;
+                }
+                if let Some(mode) = hlg_mode {
+                    m.interpret.hlg_mode = mode;
                 }
                 if let Some(par) = par {
                     m.interpret.par = par;
@@ -337,6 +347,7 @@ fn interpret(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({
         "items": items.iter().map(|i| i.0).collect::<Vec<_>>(),
         "colorSpace": first.and_then(|m| m.interpret.color_space).map(|c| c.id()).unwrap_or("auto"),
+        "hlgMode": first.and_then(|m| m.interpret.hlg_mode).map(|m| match m { HlgSdrMode::QuickTime => "quicktime", HlgSdrMode::Broadcast => "broadcast" }).unwrap_or("auto"),
         "pixelAspect": first.map(|m| m.pixel_aspect()),
     }))
 }
@@ -363,6 +374,8 @@ fn color_info(s: &mut Session, p: &Value) -> Result<Value> {
     let detected = m.info.video.as_ref().map(|v| ColorSpace::from_info(&v.color));
     let effective = m.interpret.color_space.or(detected);
     let dolby_vision = m.info.video.as_ref().and_then(|v| v.dolby_vision);
+    let hlg_mode =
+        m.interpret.hlg_mode.unwrap_or_else(|| if dolby_vision.is_some_and(|d| d.is_profile_8_4()) { HlgSdrMode::QuickTime } else { HlgSdrMode::Broadcast });
     let detected_label = if detected == Some(ColorSpace::Rec2100Hlg) && dolby_vision.is_some_and(|d| d.is_profile_8_4()) {
         Some("iPhone HDR (HLG + Dolby Vision 8.4)")
     } else {
@@ -372,6 +385,9 @@ fn color_info(s: &mut Session, p: &Value) -> Result<Value> {
         "detected": detected.map(|c| c.id()),
         "detectedLabel": detected_label,
         "dolbyVision": dolby_vision,
+        "hlgMode": if effective == Some(ColorSpace::Rec2100Hlg) { Some(match hlg_mode { HlgSdrMode::QuickTime => "quicktime", HlgSdrMode::Broadcast => "broadcast" }) } else { None },
+        "hlgModeOverride": m.interpret.hlg_mode.map(|m| match m { HlgSdrMode::QuickTime => "quicktime", HlgSdrMode::Broadcast => "broadcast" }),
+        "hlgModeLabel": if effective == Some(ColorSpace::Rec2100Hlg) { Some(match hlg_mode { HlgSdrMode::QuickTime => "HLG: match Apple/QuickTime", HlgSdrMode::Broadcast => "HLG: BT.2408 broadcast" }) } else { None },
         "metadata": m.info.video.as_ref().map(|v| json!({"transfer": format!("{:?}", v.color.transfer), "primaries": format!("{:?}", v.color.primaries), "matrix": format!("{:?}", v.color.matrix), "range": format!("{:?}", v.color.range)})),
         // which `metadata` values no tag in the file gave (FilmCraft's defaults); null when unknown
         "assumed": m.info.video.as_ref().and_then(|v| v.color_assumed),

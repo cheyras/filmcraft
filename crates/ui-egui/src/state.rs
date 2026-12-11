@@ -821,7 +821,12 @@ impl Default for ProjectManagerDraft {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum ColorDialog {
     /// `clip.interpretFootage`: the media items and the chosen colour space id ("auto" = metadata).
-    Interpret { items: Vec<u64>, color_space: String },
+    Interpret {
+        items: Vec<u64>,
+        color_space: String,
+        #[serde(default)]
+        hlg_mode: String,
+    },
     /// `sequence.colorSettings`.
     Sequence { working_space: String, wide_gamut: bool, auto_tone_map: bool },
 }

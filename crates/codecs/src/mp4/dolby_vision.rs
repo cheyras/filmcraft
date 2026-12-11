@@ -1,5 +1,6 @@
 //! Read the Dolby Vision configuration of the HEVC entry selected by the MP4 source.
-//! The pinned `craft-media` demuxer does not yet expose this box.
+//! The pinned `craft-media` demuxer does not yet expose this box. A craft-libs issue should
+//! expose `dvcC`/`dvvC` on `Track` so this duplicate movie-box walk can be removed.
 
 use std::ops::Range;
 

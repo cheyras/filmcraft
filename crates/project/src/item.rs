@@ -23,6 +23,9 @@ pub struct Interpretation {
     /// Color Management ▸ override the colour space detected from the file's metadata.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color_space: Option<filmcraft_color::ColorSpace>,
+    /// HLG-to-SDR look. None selects QuickTime for Dolby Vision 8.4, broadcast otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hlg_mode: Option<filmcraft_color::HlgSdrMode>,
     /// Modify ▸ Audio Channels: how the source channels map to the audio clips made when the item
     /// is edited into a sequence. None = one stereo clip of the first two channels.
     #[serde(default, skip_serializing_if = "Option::is_none")]

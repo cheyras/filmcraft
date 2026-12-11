@@ -75,13 +75,16 @@ the result against the published BT.709 RGB→XYZ and BT.2087 BT.709→BT.2020 m
 
 ## Tone mapping (HDR/log → SDR)
 
-With **Auto Tone Map Media** enabled in a Rec. 709 sequence, HLG uses the BT.2100 OOTF for a
-100 cd/m² display. The extended system gamma is `1.2·1.111^log₂(100/1000) ≈ 0.846`. After dividing
-by 100 cd/m², the result is in SDR working units. The OOTF scales all three channels by
-`Ys^(γ−1)` and maps 100% neutral HLG to SDR white. FilmCraft converts the result to the working
-primaries and fits out-of-range Rec. 709 values by desaturating toward their luminance. It applies
-the OOTF once. The 100 cd/m² setting follows comparisons of color patches and iPhone footage
-against Apple’s SDR export. [Measurement data](https://github.com/storytold/effectcraft/issues/3799#measured)
+With **Auto Tone Map Media** enabled in a Rec. 709 sequence, HLG has two per-footage looks.
+Mastered HLG defaults to the BT.2408 broadcast interpretation: the BT.2100 OOTF for a 1000 cd/m²
+display puts 75% HLG at SDR diffuse white. HLG with the Dolby Vision 8.4 signature automatically
+uses the QuickTime look; either choice can be set in Interpret Footage. That look starts with the
+BT.2100 OOTF for a 100 cd/m² display (`γ = 1.2·1.111^log₂(100/1000) ≈ 0.846`), converts to the
+working primaries and fits out-of-range Rec. 709 values by desaturating toward their luminance.
+A calibrated luminance curve then maps linear `Y` to `0.7032·Y^1.1530`, scaling all RGB channels
+together. This lowers midtones while retaining hue direction. The curve was fitted on one paused
+QuickTime frame and checked against a second frame held out of the fit (see the PR comparison
+report); it is applied only in QuickTime mode with Auto Tone Map Media on in an SDR sequence.
 
 PQ and log media entering those sequences use the **ITU-R BT.2390 EETF**. The same EETF maps an
 HDR sequence to an SDR monitor or export.

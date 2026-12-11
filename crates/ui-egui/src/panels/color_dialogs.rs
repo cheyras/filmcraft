@@ -25,12 +25,10 @@ pub fn open_interpret(app: &mut FilmcraftApp, params: &Value) {
             v
         }
     };
-    let current = items
-        .first()
-        .and_then(|i| app.session.execute("media.colorInfo", json!({"item": i})).ok())
-        .and_then(|v| v["override"].as_str().map(str::to_string))
-        .unwrap_or_else(|| "auto".into());
-    app.ui.color_dialog = Some(ColorDialog::Interpret { items, color_space: current });
+    let info = items.first().and_then(|i| app.session.execute("media.colorInfo", json!({"item": i})).ok());
+    let color_space = info.as_ref().and_then(|v| v["override"].as_str()).unwrap_or("auto").to_string();
+    let hlg_mode = info.as_ref().and_then(|v| v["hlgModeOverride"].as_str()).unwrap_or("auto").to_string();
+    app.ui.color_dialog = Some(ColorDialog::Interpret { items, color_space, hlg_mode });
 }
 
 pub fn open_sequence(app: &mut FilmcraftApp) {
@@ -63,7 +61,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
     let mut apply: Option<(&'static str, Value)> = None;
     let mut close = false;
     match &mut d {
-        ColorDialog::Interpret { items, color_space } => {
+        ColorDialog::Interpret { items, color_space, hlg_mode } => {
             let detected = items
                 .first()
                 .and_then(|i| app.session.execute("media.colorInfo", json!({"item": i})).ok())
@@ -93,9 +91,20 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                             }
                         }
                     });
+                    ui.add_space(6.0);
+                    ui.label(tl!("HLG to SDR look:"));
+                    for (id, label) in [
+                        ("auto", tl!("Automatic (Dolby Vision 8.4 uses QuickTime)")),
+                        ("quicktime", tl!("HLG: match Apple/QuickTime")),
+                        ("broadcast", tl!("HLG: BT.2408 broadcast")),
+                    ] {
+                        if radio(app, ui, &format!("colorDialog.hlgMode.{id}"), hlg_mode == id, label) {
+                            *hlg_mode = id.into();
+                        }
+                    }
                     let (ok, cancel) = buttons(app, ui);
                     if ok {
-                        apply = Some(("clip.interpretFootage", json!({"items": items, "colorSpace": color_space})));
+                        apply = Some(("clip.interpretFootage", json!({"items": items, "colorSpace": color_space, "hlgMode": hlg_mode})));
                     }
                     close = ok || cancel;
                 });
