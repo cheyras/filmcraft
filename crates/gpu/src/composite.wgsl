@@ -22,6 +22,8 @@ struct U {
     q3: vec4<f32>,   // gamut matrix row 1, tone-mapping source peak cd/m²
     q4: vec4<f32>,   // gamut matrix row 2, tone-mapping target peak cd/m²
     q5: vec4<f32>,   // desaturation luma weights, desaturation on
+    q6: vec4<f32>,   // HLG OOTF gamma − 1, SDR highlight fit, QuickTime curve, unused
+    q7: vec4<f32>,   // working luma weights for QuickTime, unused
 };
 
 @group(0) @binding(0) var<uniform> u: U;
@@ -135,7 +137,7 @@ fn managed(rgb: vec3<f32>) -> vec3<f32> {
     if u.q0.z > 0.0 {
         let ys = max(dot(u.q1.xyz, c), 0.0);
         var g = 0.0;
-        if ys > 0.0 { g = u.q0.z * pow(ys, 0.2); }
+        if ys > 0.0 { g = u.q0.z * pow(ys, u.q6.x); }
         c = c * g;
     }
     if u.q1.w > 0.5 {
@@ -162,6 +164,37 @@ fn managed(rgb: vec3<f32>) -> vec3<f32> {
                 c = vec3(0.0);
             } else {
                 c = max(y + (c - y) * (y / (y - mn)), vec3(0.0));
+            }
+        }
+        if u.q6.y > 0.5 {
+            let peak = max(max(c.r, c.g), c.b);
+            if peak > 1.0 {
+                let y = min(dot(u.q5.xyz, c), 1.0);
+                c = y + (c - y) * ((1.0 - y) / (peak - y));
+            }
+        }
+    }
+    if u.q6.z > 0.5 {
+        let y = dot(u.q7.xyz, c);
+        if y > 0.0 {
+            var out_y = 1.0;
+            if y <= 0.75 {
+                out_y = 0.7032 * pow(y, 1.1530);
+            } else if y < 1.0 {
+                let x = 0.75;
+                let h = 1.0 - x;
+                let t = (y - x) / h;
+                let t2 = t * t;
+                let t3 = t2 * t;
+                let start = 0.7032 * pow(x, 1.1530);
+                let slope = 0.7032 * 1.1530 * pow(x, 0.1530);
+                out_y = (2.0 * t3 - 3.0 * t2 + 1.0) * start + (t3 - 2.0 * t2 + t) * h * slope + (-2.0 * t3 + 3.0 * t2);
+            }
+            c = c * (out_y / y);
+            let peak = max(max(c.r, c.g), c.b);
+            if peak > 1.0 {
+                let fitted_y = min(dot(u.q7.xyz, c), 1.0);
+                c = fitted_y + (c - fitted_y) * ((1.0 - fitted_y) / (peak - fitted_y));
             }
         }
     }

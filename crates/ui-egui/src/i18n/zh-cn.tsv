@@ -387,6 +387,10 @@
 	Media colour space (from file metadata): {detected}	媒体色彩空间（来自文件元数据）：{detected}
 	Override media colour space:	覆盖媒体色彩空间：
 	Use file metadata	使用文件元数据
+	HLG to SDR look:	HLG 转 SDR 的画面效果：
+	Automatic (Dolby Vision 8.4 uses QuickTime)	自动（Dolby Vision 8.4 使用 QuickTime）
+	HLG: match Apple/QuickTime	HLG：匹配 Apple/QuickTime
+	HLG: 1000-nit + BT.2390	HLG：1000 尼特 + BT.2390
 	Sequence Color Management	序列色彩管理
 	Working Color Space	工作色彩空间
 	Wide gamut color (composite in BT.2020)	广色域颜色（在 BT.2020 中合成）

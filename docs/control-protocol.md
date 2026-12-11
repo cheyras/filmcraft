@@ -176,16 +176,24 @@ no media outside its range, so there a kept In is moved to the subclip's first o
 the result's `sourceInClamped: [ids]` (present with `keepSourceIn`) names the clips it was moved for.
 
 **Colour** (`crates/engine/src/color.rs`): `sequence.colorSettings {workingSpace: rec709|rec2100-pq|
-rec2100-hlg, wideGamut, autoToneMap}`, `clip.interpretFootage {items?, colorSpace?: auto|<id>, pixelAspect?: [num, den]|file}`,
+rec2100-hlg, wideGamut, autoToneMap}`, `clip.interpretFootage {items?, colorSpace?: auto|<id>, hlgMode?: auto|quicktime|broadcast, pixelAspect?: [num, den]|file}`,
 `color.spaces`, `media.colorInfo {item}`; LUTs: `lut.import {path, name?}`, `lut.list`,
 `lut.remove {id}`, `lut.export {lut, path, format?}`, `lumetri.setInputLut` / `lumetri.setLook
 {clip?, lut: lib:<id>|builtin:<id>|"", path?}`, `lumetri.setSection {clip?, section, on?}`,
 `lumetri.applyMatch {clip?, referenceTime|referenceFrame|referenceTimecode, faceDetection?}`. Without
-params the menu entries open dialogs (ids `colorDialog.space.<id>`, `colorDialog.working.<id>`,
+params the menu entries open dialogs (ids `colorDialog.space.<id>`, `colorDialog.hlgMode.<id>`, `colorDialog.working.<id>`,
 `colorDialog.wideGamut`, `colorDialog.autoToneMap`, `colorDialog.ok|cancel`). Lumetri panel ids:
 `lumetri.input_lut`, `lumetri.look_lut`, `lumetri.switch.<section>`, `lumetri.section.<section>`,
 `lumetri.match.*`; HDR scopes: `scopes.hdrWaveform`. `file.exportMedia {sdr: true}` exports an HDR
 sequence as tone-mapped SDR.
+`media.colorInfo` returns `dolbyVision` when the selected HEVC track in MOV or MP4 signals a
+configuration. Its `profile` and `level` are separate from `baseLayerCompatibilityId`. HLG with
+profile 8 and compatibility ID 4 has the `detectedLabel` `HLG + Dolby Vision 8.4` and
+the `detected` color-space ID `rec2100-hlg`. `hlgMode` gives the resolved SDR look and
+`hlgModeOverride` gives the per-footage choice; `null` means automatic detection. In
+`clip.interpretFootage`, `hlgMode: null` leaves the choice unchanged. Project files and control
+commands use lowercase `quicktime`. Broadcast applies the
+original 1000 cd/m² HLG OOTF followed by BT.2390 SDR roll-off.
 
 **Keyboard shortcuts** (`crates/engine/src/shortcuts.rs`): `shortcuts.list {query?, panel?}`,
 `shortcuts.get`, `shortcuts.set {command, keys, panel?, add?, keepConflicts?}`, `shortcuts.clear`,

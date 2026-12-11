@@ -440,3 +440,7 @@
 	Next	Наступний
 	Options	Параметри
 	Enter a valid HH:MM:SS:FF timecode	Введіть коректний таймкод ГГ:ХХ:СС:КК (HH:MM:SS:FF)
+	HLG to SDR look:	Вигляд після перетворення HLG на SDR:
+	Automatic (Dolby Vision 8.4 uses QuickTime)	Автоматично (для Dolby Vision 8.4 використовується QuickTime)
+	HLG: match Apple/QuickTime	HLG: як в Apple/QuickTime
+	HLG: 1000-nit + BT.2390	HLG: 1000 ніт + BT.2390

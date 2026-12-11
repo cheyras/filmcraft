@@ -509,11 +509,11 @@ fn fast_half_float_conversion_matches_the_reference_for_every_value() {
 }
 
 /// HDR and wide-gamut Y'CbCr on a Rec. 709 sequence (#965): the shader's colour management
-/// (curve, HLG OOTF, BT.2020 → 709 matrix, BT.2390 tone mapping, desaturation) matches the CPU
-/// running the same `InputTransform`.
+/// (curve, HLG SDR OOTF, BT.2020 → 709 matrix, gamut fit) matches the CPU
+/// running the same `InputTransform`. The HLG ramp includes black and bright saturated colors.
 #[test]
 fn hdr_input_gpu_matches_cpu() {
-    use filmcraft_color::{ColorInfo, ColorPipeline, ColorSpace, InputTransform, Matrix, Primaries, Transfer};
+    use filmcraft_color::{ColorInfo, ColorPipeline, ColorSpace, HlgSdrMode, InputTransform, Matrix, Primaries, Transfer};
     let Some((dev, q)) = device() else {
         eprintln!("no GPU adapter; skipping");
         return;
@@ -528,15 +528,16 @@ fn hdr_input_gpu_matches_cpu() {
     let data = PixelData::Yuv16 { planes: [Arc::new(y), Arc::new(cb), Arc::new(cr)], chroma: Chroma::C444, bits: 10, alpha: None };
     let hdr = |transfer| ColorInfo { matrix: Matrix::Bt2020Ncl, transfer, primaries: Primaries::Bt2020, range: Range::Limited };
     let cases = [
-        ("HLG", hdr(Transfer::Hlg), None),
-        ("PQ", hdr(Transfer::Pq), None),
-        ("PQ 4000 cd/m²", hdr(Transfer::Pq), Some(4000.0)),
-        ("BT.2020 SDR", ColorInfo { primaries: Primaries::Bt2020, ..ColorInfo::REC709 }, None),
+        ("HLG broadcast", hdr(Transfer::Hlg), None, HlgSdrMode::Broadcast),
+        ("HLG QuickTime", hdr(Transfer::Hlg), None, HlgSdrMode::QuickTime),
+        ("PQ", hdr(Transfer::Pq), None, HlgSdrMode::Broadcast),
+        ("PQ 4000 cd/m²", hdr(Transfer::Pq), Some(4000.0), HlgSdrMode::Broadcast),
+        ("BT.2020 SDR", ColorInfo { primaries: Primaries::Bt2020, ..ColorInfo::REC709 }, None, HlgSdrMode::Broadcast),
     ];
-    for (name, color, peak) in cases {
+    for (name, color, peak, mode) in cases {
         let frame = Arc::new(VideoFrame { width: w, height: h, data: data.clone(), color, par: (1, 1), pts: Default::default() });
         let cs = ColorSpace::from_info(&color);
-        let t = Arc::new(InputTransform::new(cs, color.range, &ColorPipeline::REC709, peak));
+        let t = Arc::new(InputTransform::with_hlg_mode(cs, color.range, &ColorPipeline::REC709, peak, mode));
         assert!(t.gpu_params().is_some(), "{name}");
         let layer = PlanLayer { input: Some(t), ..PlanLayer::new(frame.clone(), Affine::IDENTITY, 1.0, Blend::Normal) };
         let plan = FramePlan::Layers { width: w as usize, height: h as usize, layers: vec![layer] };

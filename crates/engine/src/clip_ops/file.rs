@@ -167,6 +167,7 @@ pub(super) fn offline_file(s: &mut Session, p: &Value) -> Result<Value> {
             has_alpha: false,
             bitrate: None,
             hdr: None,
+            dolby_vision: None,
             color_assumed: None,
         }),
         audio_streams: has_a

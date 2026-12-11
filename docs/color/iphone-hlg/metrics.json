@@ -1,0 +1,607 @@
+{
+  "source": "private IMG_1296.MOV, iPhone HLG BT.2020 with Dolby Vision 8.4; read in place, never copied",
+  "reference": "Private QuickTime Player screenshots; both WebPs embed an sRGB ICC profile (verified with Pillow ImageCms)",
+  "fit": {
+    "frameSeconds": 36.9,
+    "heldOutFrameSeconds": 2.0,
+    "curve": "For working Y <= 0.75: Y_out = 0.7032 * Y^1.1530. Above 0.75: cubic Hermite from fitted value and slope at 0.75 to (1,1) with zero endpoint slope; clamp at 1. Shared multiplier Y_out / Y_in is applied to linear RGB.",
+    "caution": "The final metrics use actual FilmCraft renders, not an offline simulation of this curve."
+  },
+  "method": {
+    "color": "sRGB RGB to CIELAB D65; mean CIEDE2000 across matched pixels",
+    "registration": "QuickTime 36.9 s full-frame 2000x1127 scaled to 1920x1080. At 2.0 s crop the Finder window screenshot at (20,50) to 1960x1102, then scale to 1920x1080. No geometric or temporal warping.",
+    "skinAndWalls": "Fixed rectangular regions in 1920x1080 coordinates; see frame rois. Walls combine neutral beige wall and whiteboard.",
+    "highlights": "Union of reference display-linear Rec.709 Y at or above the 98th percentile (including ties) and after display-linear Y above the QuickTime curve output at working Y = 0.75. The latter estimates membership at the shoulder from the rendered 8-bit PNG. All versions use this same pixel mask.",
+    "highlightShoulderDisplayY": 0.5046897665480662,
+    "highlightCoverageLimit": "Sky and sunlit windows brighter than the highlights in these two indoor frames remain unmeasured.",
+    "overall": "All 1920x1080 pixels, including compression, frame alignment and moving-subject differences. The 2 s QuickTime crop includes a small HDR badge and rounded window corners.",
+    "hue": "Signed wrapped CIELCh hue angle difference, candidate minus reference. Pixels with C* < 2 in either image are excluded because hue is unstable near neutral. Mean absolute hue is also reported.",
+    "chroma": "CIELCh C* difference, candidate minus reference, over every region pixel; mean absolute chroma is also reported.",
+    "luminance": "Lab L* difference, candidate minus reference.",
+    "mainCommit": "57dc82ea2046c2ec479ab4d4d8167d90e5500b49",
+    "beforeCommit": "93639f9df",
+    "afterRevision": "0b58bd2c6"
+  },
+  "frames": {
+    "36_9": {
+      "seconds": 36.9,
+      "role": "fit",
+      "reference": "qt-reference/quicktime_IMG1296_36.9s.webp",
+      "mainImage": "scratch/main_qt_t36_9.png",
+      "beforeImage": "report/before_qt_t36_9.png",
+      "afterImage": "report/after_qt_t36_9.png",
+      "referenceSha256": "4a2ae3beb556f1c5e6f9ea46d060e9208d73105824a2ba794fed79b56789c230",
+      "mainSha256": "7eed928a91d9afeebe3fb1fa6a7d2afc45f72099a0f0f543ddac0e641677efcc",
+      "beforeSha256": "3c2cad1d2e4573153d4798057d3c20fce596b67fb2832d1f418427152aa41500",
+      "afterSha256": "6c044e5b91f8ce9f9713c3e35b25265b2bf9e43a9a39cb4b329f97eb5b2f6e88",
+      "rois": {
+        "skin": [
+          [
+            760,
+            345,
+            835,
+            420
+          ]
+        ],
+        "walls": [
+          [
+            455,
+            245,
+            585,
+            395
+          ],
+          [
+            560,
+            60,
+            675,
+            380
+          ],
+          [
+            1170,
+            260,
+            1430,
+            500
+          ]
+        ]
+      },
+      "highlightMask": {
+        "reference98thPercentileY": 0.526771,
+        "referenceMaxY": 0.745524,
+        "referenceBrightPixels": 45502,
+        "afterAboveShoulderPixels": 100727,
+        "afterAboveShoulderOutsideReferencePixels": 60201
+      },
+      "metrics": {
+        "main": {
+          "overall": {
+            "pixels": 2073600,
+            "meanDeltaE2000": 19.725,
+            "meanReferenceLStar": 50.888,
+            "meanCandidateLStar": 76.284,
+            "meanSignedLStarDifference": 25.396,
+            "meanSignedChromaDifference": 3.648,
+            "meanAbsoluteChromaDifference": 3.826,
+            "hueComparablePixels": 1869324,
+            "meanSignedHueDifferenceDegrees": -1.091,
+            "meanAbsoluteHueDifferenceDegrees": 8.945
+          },
+          "skin": {
+            "pixels": 5625,
+            "meanDeltaE2000": 26.606,
+            "meanReferenceLStar": 44.414,
+            "meanCandidateLStar": 73.211,
+            "meanSignedLStarDifference": 28.797,
+            "meanSignedChromaDifference": 12.79,
+            "meanAbsoluteChromaDifference": 12.932,
+            "hueComparablePixels": 5625,
+            "meanSignedHueDifferenceDegrees": -1.241,
+            "meanAbsoluteHueDifferenceDegrees": 4.017
+          },
+          "walls": {
+            "pixels": 115325,
+            "meanDeltaE2000": 17.909,
+            "meanReferenceLStar": 70.789,
+            "meanCandidateLStar": 97.508,
+            "meanSignedLStarDifference": 26.718,
+            "meanSignedChromaDifference": 1.225,
+            "meanAbsoluteChromaDifference": 1.253,
+            "hueComparablePixels": 93502,
+            "meanSignedHueDifferenceDegrees": -2.734,
+            "meanAbsoluteHueDifferenceDegrees": 7.476
+          },
+          "highlights": {
+            "pixels": 105703,
+            "meanDeltaE2000": 13.077,
+            "meanReferenceLStar": 77.632,
+            "meanCandidateLStar": 97.749,
+            "meanSignedLStarDifference": 20.117,
+            "meanSignedChromaDifference": 0.867,
+            "meanAbsoluteChromaDifference": 0.975,
+            "hueComparablePixels": 99682,
+            "meanSignedHueDifferenceDegrees": -1.598,
+            "meanAbsoluteHueDifferenceDegrees": 10.391
+          }
+        },
+        "before": {
+          "overall": {
+            "pixels": 2073600,
+            "meanDeltaE2000": 10.073,
+            "meanReferenceLStar": 50.888,
+            "meanCandidateLStar": 62.409,
+            "meanSignedLStarDifference": 11.521,
+            "meanSignedChromaDifference": 2.087,
+            "meanAbsoluteChromaDifference": 2.357,
+            "hueComparablePixels": 1862554,
+            "meanSignedHueDifferenceDegrees": -1.145,
+            "meanAbsoluteHueDifferenceDegrees": 8.876
+          },
+          "skin": {
+            "pixels": 5625,
+            "meanDeltaE2000": 14.243,
+            "meanReferenceLStar": 44.414,
+            "meanCandidateLStar": 58.343,
+            "meanSignedLStarDifference": 13.929,
+            "meanSignedChromaDifference": 7.277,
+            "meanAbsoluteChromaDifference": 7.657,
+            "hueComparablePixels": 5624,
+            "meanSignedHueDifferenceDegrees": -1.234,
+            "meanAbsoluteHueDifferenceDegrees": 4.013
+          },
+          "walls": {
+            "pixels": 115325,
+            "meanDeltaE2000": 9.317,
+            "meanReferenceLStar": 70.789,
+            "meanCandidateLStar": 83.662,
+            "meanSignedLStarDifference": 12.872,
+            "meanSignedChromaDifference": 0.687,
+            "meanAbsoluteChromaDifference": 0.765,
+            "hueComparablePixels": 92764,
+            "meanSignedHueDifferenceDegrees": -2.85,
+            "meanAbsoluteHueDifferenceDegrees": 7.934
+          },
+          "highlights": {
+            "pixels": 105703,
+            "meanDeltaE2000": 8.734,
+            "meanReferenceLStar": 77.632,
+            "meanCandidateLStar": 90.183,
+            "meanSignedLStarDifference": 12.551,
+            "meanSignedChromaDifference": 0.496,
+            "meanAbsoluteChromaDifference": 0.724,
+            "hueComparablePixels": 99124,
+            "meanSignedHueDifferenceDegrees": -1.204,
+            "meanAbsoluteHueDifferenceDegrees": 10.406
+          }
+        },
+        "after": {
+          "overall": {
+            "pixels": 2073600,
+            "meanDeltaE2000": 2.962,
+            "meanReferenceLStar": 50.888,
+            "meanCandidateLStar": 50.36,
+            "meanSignedLStarDifference": -0.528,
+            "meanSignedChromaDifference": 0.626,
+            "meanAbsoluteChromaDifference": 1.182,
+            "hueComparablePixels": 1831043,
+            "meanSignedHueDifferenceDegrees": -1.166,
+            "meanAbsoluteHueDifferenceDegrees": 8.638
+          },
+          "skin": {
+            "pixels": 5625,
+            "meanDeltaE2000": 4.709,
+            "meanReferenceLStar": 44.414,
+            "meanCandidateLStar": 45.799,
+            "meanSignedLStarDifference": 1.385,
+            "meanSignedChromaDifference": 2.502,
+            "meanAbsoluteChromaDifference": 3.627,
+            "hueComparablePixels": 5621,
+            "meanSignedHueDifferenceDegrees": -1.231,
+            "meanAbsoluteHueDifferenceDegrees": 4.018
+          },
+          "walls": {
+            "pixels": 115325,
+            "meanDeltaE2000": 1.064,
+            "meanReferenceLStar": 70.789,
+            "meanCandidateLStar": 70.664,
+            "meanSignedLStarDifference": -0.125,
+            "meanSignedChromaDifference": 0.179,
+            "meanAbsoluteChromaDifference": 0.439,
+            "hueComparablePixels": 90457,
+            "meanSignedHueDifferenceDegrees": -2.396,
+            "meanAbsoluteHueDifferenceDegrees": 7.433
+          },
+          "highlights": {
+            "pixels": 105703,
+            "meanDeltaE2000": 2.122,
+            "meanReferenceLStar": 77.632,
+            "meanCandidateLStar": 78.209,
+            "meanSignedLStarDifference": 0.577,
+            "meanSignedChromaDifference": 0.04,
+            "meanAbsoluteChromaDifference": 0.532,
+            "hueComparablePixels": 94620,
+            "meanSignedHueDifferenceDegrees": -1.187,
+            "meanAbsoluteHueDifferenceDegrees": 10.125
+          }
+        }
+      },
+      "meanDisplayRgb8": {
+        "reference": {
+          "overall": [
+            128,
+            122,
+            119
+          ],
+          "skin": [
+            138,
+            94,
+            85
+          ],
+          "walls": [
+            173,
+            174,
+            171
+          ],
+          "highlights": [
+            193,
+            192,
+            189
+          ]
+        },
+        "main": {
+          "overall": [
+            200,
+            189,
+            184
+          ],
+          "skin": [
+            238,
+            160,
+            146
+          ],
+          "walls": [
+            248,
+            248,
+            244
+          ],
+          "highlights": [
+            251,
+            248,
+            245
+          ]
+        },
+        "before": {
+          "overall": [
+            160,
+            152,
+            147
+          ],
+          "skin": [
+            187,
+            125,
+            113
+          ],
+          "walls": [
+            209,
+            209,
+            206
+          ],
+          "highlights": [
+            229,
+            226,
+            224
+          ]
+        },
+        "after": {
+          "overall": [
+            128,
+            121,
+            118
+          ],
+          "skin": [
+            146,
+            96,
+            87
+          ],
+          "walls": [
+            173,
+            173,
+            171
+          ],
+          "highlights": [
+            195,
+            193,
+            191
+          ]
+        }
+      },
+      "comparisonPng": "comparison_qt_t36_9.png",
+      "summaryPng": "summary_qt_t36_9.png"
+    },
+    "2": {
+      "seconds": 2.0,
+      "role": "held_out",
+      "reference": "qt-reference/quicktime_IMG1296_02.0s_finder-window.webp",
+      "mainImage": "scratch/main_qt_t2.png",
+      "beforeImage": "report/before_qt_t2.png",
+      "afterImage": "report/after_qt_t2.png",
+      "referenceSha256": "7a2d498a285d5ffa2b1c665a940674e9efa086db6b5af6ff57ff37143c7072e5",
+      "mainSha256": "a95f22de0109b7993719d3873f48e5ab976784b158e25addf1bce31d553f13a7",
+      "beforeSha256": "ef91e113e2022fc3ac82ed50006b96864fa6602f5384457ea68e87de4bc63093",
+      "afterSha256": "dd1712a98ca20e24db6df21145221b2a69710b27e295edc4124eb43454d14790",
+      "rois": {
+        "skin": [
+          [
+            680,
+            350,
+            750,
+            440
+          ]
+        ],
+        "walls": [
+          [
+            345,
+            230,
+            420,
+            355
+          ],
+          [
+            1030,
+            235,
+            1200,
+            400
+          ]
+        ]
+      },
+      "highlightMask": {
+        "reference98thPercentileY": 0.534548,
+        "referenceMaxY": 0.930186,
+        "referenceBrightPixels": 42790,
+        "afterAboveShoulderPixels": 84395,
+        "afterAboveShoulderOutsideReferencePixels": 42976
+      },
+      "metrics": {
+        "main": {
+          "overall": {
+            "pixels": 2073600,
+            "meanDeltaE2000": 19.76,
+            "meanReferenceLStar": 50.07,
+            "meanCandidateLStar": 75.358,
+            "meanSignedLStarDifference": 25.288,
+            "meanSignedChromaDifference": 4.075,
+            "meanAbsoluteChromaDifference": 4.118,
+            "hueComparablePixels": 1842655,
+            "meanSignedHueDifferenceDegrees": -1.545,
+            "meanAbsoluteHueDifferenceDegrees": 6.791
+          },
+          "skin": {
+            "pixels": 6300,
+            "meanDeltaE2000": 27.593,
+            "meanReferenceLStar": 41.474,
+            "meanCandidateLStar": 70.66,
+            "meanSignedLStarDifference": 29.186,
+            "meanSignedChromaDifference": 13.522,
+            "meanAbsoluteChromaDifference": 13.526,
+            "hueComparablePixels": 6300,
+            "meanSignedHueDifferenceDegrees": -1.967,
+            "meanAbsoluteHueDifferenceDegrees": 2.92
+          },
+          "walls": {
+            "pixels": 37425,
+            "meanDeltaE2000": 18.185,
+            "meanReferenceLStar": 67.824,
+            "meanCandidateLStar": 93.698,
+            "meanSignedLStarDifference": 25.874,
+            "meanSignedChromaDifference": 2.809,
+            "meanAbsoluteChromaDifference": 2.829,
+            "hueComparablePixels": 27902,
+            "meanSignedHueDifferenceDegrees": -3.086,
+            "meanAbsoluteHueDifferenceDegrees": 5.401
+          },
+          "highlights": {
+            "pixels": 85766,
+            "meanDeltaE2000": 12.413,
+            "meanReferenceLStar": 78.443,
+            "meanCandidateLStar": 97.738,
+            "meanSignedLStarDifference": 19.294,
+            "meanSignedChromaDifference": 0.753,
+            "meanAbsoluteChromaDifference": 0.824,
+            "hueComparablePixels": 80084,
+            "meanSignedHueDifferenceDegrees": -2.61,
+            "meanAbsoluteHueDifferenceDegrees": 8.746
+          }
+        },
+        "before": {
+          "overall": {
+            "pixels": 2073600,
+            "meanDeltaE2000": 9.533,
+            "meanReferenceLStar": 50.07,
+            "meanCandidateLStar": 61.245,
+            "meanSignedLStarDifference": 11.175,
+            "meanSignedChromaDifference": 2.381,
+            "meanAbsoluteChromaDifference": 2.46,
+            "hueComparablePixels": 1840044,
+            "meanSignedHueDifferenceDegrees": -1.484,
+            "meanAbsoluteHueDifferenceDegrees": 6.838
+          },
+          "skin": {
+            "pixels": 6300,
+            "meanDeltaE2000": 13.267,
+            "meanReferenceLStar": 41.474,
+            "meanCandidateLStar": 54.74,
+            "meanSignedLStarDifference": 13.266,
+            "meanSignedChromaDifference": 7.136,
+            "meanAbsoluteChromaDifference": 7.154,
+            "hueComparablePixels": 6300,
+            "meanSignedHueDifferenceDegrees": -1.965,
+            "meanAbsoluteHueDifferenceDegrees": 2.919
+          },
+          "walls": {
+            "pixels": 37425,
+            "meanDeltaE2000": 9.306,
+            "meanReferenceLStar": 67.824,
+            "meanCandidateLStar": 80.079,
+            "meanSignedLStarDifference": 12.256,
+            "meanSignedChromaDifference": 1.577,
+            "meanAbsoluteChromaDifference": 1.661,
+            "hueComparablePixels": 27746,
+            "meanSignedHueDifferenceDegrees": -2.883,
+            "meanAbsoluteHueDifferenceDegrees": 5.473
+          },
+          "highlights": {
+            "pixels": 85766,
+            "meanDeltaE2000": 8.145,
+            "meanReferenceLStar": 78.443,
+            "meanCandidateLStar": 90.549,
+            "meanSignedLStarDifference": 12.106,
+            "meanSignedChromaDifference": 0.406,
+            "meanAbsoluteChromaDifference": 0.594,
+            "hueComparablePixels": 79622,
+            "meanSignedHueDifferenceDegrees": -2.083,
+            "meanAbsoluteHueDifferenceDegrees": 8.848
+          }
+        },
+        "after": {
+          "overall": {
+            "pixels": 2073600,
+            "meanDeltaE2000": 2.02,
+            "meanReferenceLStar": 50.07,
+            "meanCandidateLStar": 49.321,
+            "meanSignedLStarDifference": -0.749,
+            "meanSignedChromaDifference": 0.645,
+            "meanAbsoluteChromaDifference": 0.961,
+            "hueComparablePixels": 1807603,
+            "meanSignedHueDifferenceDegrees": -1.633,
+            "meanAbsoluteHueDifferenceDegrees": 6.703
+          },
+          "skin": {
+            "pixels": 6300,
+            "meanDeltaE2000": 2.072,
+            "meanReferenceLStar": 41.474,
+            "meanCandidateLStar": 42.358,
+            "meanSignedLStarDifference": 0.884,
+            "meanSignedChromaDifference": 2.143,
+            "meanAbsoluteChromaDifference": 2.227,
+            "hueComparablePixels": 6300,
+            "meanSignedHueDifferenceDegrees": -1.956,
+            "meanAbsoluteHueDifferenceDegrees": 2.93
+          },
+          "walls": {
+            "pixels": 37425,
+            "meanDeltaE2000": 1.386,
+            "meanReferenceLStar": 67.824,
+            "meanCandidateLStar": 67.127,
+            "meanSignedLStarDifference": -0.696,
+            "meanSignedChromaDifference": 0.432,
+            "meanAbsoluteChromaDifference": 0.712,
+            "hueComparablePixels": 26757,
+            "meanSignedHueDifferenceDegrees": -2.628,
+            "meanAbsoluteHueDifferenceDegrees": 5.238
+          },
+          "highlights": {
+            "pixels": 85766,
+            "meanDeltaE2000": 1.545,
+            "meanReferenceLStar": 78.443,
+            "meanCandidateLStar": 78.574,
+            "meanSignedLStarDifference": 0.13,
+            "meanSignedChromaDifference": -0.032,
+            "meanAbsoluteChromaDifference": 0.463,
+            "hueComparablePixels": 76444,
+            "meanSignedHueDifferenceDegrees": -2.306,
+            "meanAbsoluteHueDifferenceDegrees": 8.434
+          }
+        }
+      },
+      "meanDisplayRgb8": {
+        "reference": {
+          "overall": [
+            127,
+            120,
+            117
+          ],
+          "skin": [
+            130,
+            88,
+            76
+          ],
+          "walls": [
+            170,
+            165,
+            159
+          ],
+          "highlights": [
+            197,
+            194,
+            191
+          ]
+        },
+        "main": {
+          "overall": [
+            199,
+            186,
+            180
+          ],
+          "skin": [
+            231,
+            153,
+            134
+          ],
+          "walls": [
+            245,
+            235,
+            227
+          ],
+          "highlights": [
+            252,
+            248,
+            244
+          ]
+        },
+        "before": {
+          "overall": [
+            159,
+            148,
+            143
+          ],
+          "skin": [
+            176,
+            116,
+            101
+          ],
+          "walls": [
+            205,
+            198,
+            191
+          ],
+          "highlights": [
+            231,
+            227,
+            224
+          ]
+        },
+        "after": {
+          "overall": [
+            126,
+            118,
+            114
+          ],
+          "skin": [
+            136,
+            88,
+            77
+          ],
+          "walls": [
+            168,
+            163,
+            157
+          ],
+          "highlights": [
+            197,
+            194,
+            191
+          ]
+        }
+      },
+      "comparisonPng": "comparison_qt_t2.png",
+      "summaryPng": "summary_qt_t2.png"
+    }
+  }
+}

@@ -120,6 +120,7 @@ impl ApvSource {
                 has_alpha: fh.chroma == filmcraft_apv::ChromaFormat::Yuv4444,
                 bitrate,
                 hdr: None,
+                dolby_vision: None,
                 color_assumed: Some(assumed),
             }),
             audio_streams: Vec::new(),

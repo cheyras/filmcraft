@@ -11,7 +11,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use filmcraft_color::{ColorPipeline, ColorSpace, InputTransform, OutputTransform, Range};
+use filmcraft_color::{ColorPipeline, ColorSpace, HlgSdrMode, InputTransform, OutputTransform, Range};
 use filmcraft_frame::VideoFrame;
 use filmcraft_project::{ItemId, Project};
 
@@ -33,7 +33,12 @@ pub fn needs_management(pipe: &ColorPipeline, cs: ColorSpace, frame: &VideoFrame
     !(pipe.is_plain() && default_decode)
 }
 
-type Key = (ColorSpace, Range, ColorPipeline, Option<u32>);
+type Key = (ColorSpace, Range, ColorPipeline, Option<u32>, HlgSdrMode);
+
+/// Resolve an HLG clip's SDR look from its Interpret Footage choice or DV 8.4 signature.
+pub fn hlg_mode(project: &Project, item: ItemId) -> HlgSdrMode {
+    project.resolve_media(item).map(|(_, media, _)| media.hlg_mode()).unwrap_or_default()
+}
 
 /// The content peak (cd/m²) of an item's HDR metadata (MaxCLL, else the mastering display peak),
 /// following subclips to their media. Used as the tone-mapping source peak of PQ media.
@@ -42,14 +47,14 @@ pub fn source_peak_nits(project: &Project, item: ItemId) -> Option<f32> {
 }
 
 /// A cached input transform (`peak_nits`: the PQ content peak from the file's HDR metadata).
-pub fn input_transform(cs: ColorSpace, range: Range, pipe: &ColorPipeline, peak_nits: Option<f32>) -> Arc<InputTransform> {
+pub fn input_transform(cs: ColorSpace, range: Range, pipe: &ColorPipeline, peak_nits: Option<f32>, hlg_mode: HlgSdrMode) -> Arc<InputTransform> {
     static C: OnceLock<Mutex<HashMap<Key, Arc<InputTransform>>>> = OnceLock::new();
     let c = C.get_or_init(Default::default);
-    let key = (cs, range, *pipe, peak_nits.map(|p| p.round() as u32));
+    let key = (cs, range, *pipe, peak_nits.map(|p| p.round() as u32), hlg_mode);
     if let Some(t) = c.lock().unwrap_or_else(|e| e.into_inner()).get(&key) {
         return t.clone();
     }
-    let t = Arc::new(InputTransform::new(cs, range, pipe, key.3.map(f64::from)));
+    let t = Arc::new(InputTransform::with_hlg_mode(cs, range, pipe, key.3.map(f64::from), hlg_mode));
     c.lock().unwrap_or_else(|e| e.into_inner()).insert(key, t.clone());
     t
 }
@@ -62,7 +67,7 @@ pub fn gpu_input(project: &Project, item: ItemId, pipe: &ColorPipeline, cs: Colo
     if !pipe.is_plain() || !matches!(frame.data, filmcraft_frame::PixelData::Yuv8 { .. } | filmcraft_frame::PixelData::Yuv16 { .. }) {
         return None;
     }
-    let t = input_transform(cs, frame.color.range, pipe, source_peak_nits(project, item));
+    let t = input_transform(cs, frame.color.range, pipe, source_peak_nits(project, item), hlg_mode(project, item));
     t.gpu_params().map(|_| t)
 }
 
@@ -78,7 +83,7 @@ pub fn decode(project: &Project, item: ItemId, frame: &VideoFrame, n: usize, pip
         filmcraft_frame::PixelData::Rgba8(_) | filmcraft_frame::PixelData::RgbaF32(_) => Range::Full,
         _ => frame.color.range,
     };
-    let t = input_transform(cs, range, pipe, source_peak_nits(project, item));
+    let t = input_transform(cs, range, pipe, source_peak_nits(project, item), hlg_mode(project, item));
     let float_src = matches!(frame.data, filmcraft_frame::PixelData::RgbaF32(_));
     // float frames are linear already: only the gamut/tone stages apply to them
     let (w, h, px) = frame.to_linear_f32_decimated_with(n, if float_src { None } else { Some(&t.table) });
@@ -178,6 +183,57 @@ mod tests {
         assert!(needs_management(&hdr, ColorSpace::Srgb, &f));
         let pq = ColorInfo { transfer: Transfer::Pq, primaries: Primaries::Bt2020, ..ColorInfo::SRGB_FULL };
         assert!(needs_management(&ColorPipeline::REC709, ColorSpace::from_info(&pq), &frame([1, 2, 3], pq)));
+    }
+
+    #[test]
+    fn dolby_vision_signature_and_interpret_choice_select_separate_cached_hlg_looks() {
+        use filmcraft_color::HlgSdrMode;
+        use filmcraft_media::{DolbyVisionInfo, MediaSource};
+        use filmcraft_project::{ItemKind, Label, MediaClip, MediaRef};
+
+        let hlg = ColorInfo { transfer: Transfer::Hlg, primaries: Primaries::Bt2020, ..ColorInfo::SRGB_FULL };
+        let mut project = Project::new("hlg");
+        let generator = filmcraft_media::Generator::BlackVideo;
+        let mut info = filmcraft_media::generators::GeneratorSource::new(generator.clone(), 2, 2, Default::default(), filmcraft_time::Tick(1)).info().clone();
+        if let Some(video) = info.video.as_mut() {
+            video.color = hlg;
+        }
+        let media = MediaClip {
+            media: MediaRef::Generator(generator),
+            info,
+            interpret: Default::default(),
+            mark_in: None,
+            mark_out: None,
+            markers: vec![],
+            offline: false,
+            proxy: None,
+            identity: None,
+        };
+        let item = project.add_item("hlg", Label::Iris, ItemKind::Media(Box::new(media)), None);
+        let source = frame([192; 3], hlg);
+        assert_eq!(hlg_mode(&project, item), HlgSdrMode::Broadcast);
+        let broadcast = decode(&project, item, &source, 1, &ColorPipeline::REC709).px[0];
+        if let Some(media) = project.item_mut(item).and_then(|i| i.as_media_mut())
+            && let Some(video) = media.info.video.as_mut()
+        {
+            video.dolby_vision = Some(DolbyVisionInfo {
+                profile: 8,
+                level: 5,
+                base_layer_compatibility_id: 4,
+                rpu_present: true,
+                base_layer_present: true,
+                enhancement_layer_present: false,
+            });
+        }
+        assert_eq!(hlg_mode(&project, item), HlgSdrMode::QuickTime);
+        let quicktime = decode(&project, item, &source, 1, &ColorPipeline::REC709).px[0];
+        assert!(quicktime < broadcast * 0.5, "QuickTime {quicktime}, broadcast {broadcast}");
+        if let Some(media) = project.item_mut(item).and_then(|i| i.as_media_mut()) {
+            media.interpret.hlg_mode = Some(HlgSdrMode::Broadcast);
+        }
+        assert_eq!(hlg_mode(&project, item), HlgSdrMode::Broadcast);
+        let again = decode(&project, item, &source, 1, &ColorPipeline::REC709).px[0];
+        assert!((again - broadcast).abs() < 1e-5, "cache key must include HLG mode");
     }
 
     #[test]

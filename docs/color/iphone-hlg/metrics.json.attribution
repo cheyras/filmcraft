@@ -1,0 +1,8 @@
+asset:        metrics.json
+title:        iPhone HLG QuickTime color comparison measurements
+author:       FilmCraft contributors, using private reference material
+source:       original work
+license:      MIT OR Apache-2.0
+license-file: LICENSE-MIT; LICENSE-APACHE
+added:        2026-12-11
+notes:        Aggregate measurement data and hashes only; no frame pixels or footage.

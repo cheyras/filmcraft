@@ -441,6 +441,7 @@ impl MkvSource {
                 has_alpha: v.alpha_mode != 0,
                 bitrate,
                 hdr: v.color.as_ref().and_then(hdr_metadata),
+                dolby_vision: None,
                 color_assumed: Some(assumed),
             }
         });

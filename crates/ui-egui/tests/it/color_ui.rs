@@ -271,11 +271,23 @@ fn interpret_footage_and_sequence_color_dialogs_and_hdr_scopes() {
     let r = d.ok("ui.menu.invoke", json!({"id": "clip.interpretFootage"}));
     assert_eq!(r["dialog"], "interpretFootage");
     d.frames(3);
-    d.click("colorDialog.space.slog3-sgamut3cine");
+    assert!(d.ids("colorDialog.hlgMode.").is_empty());
+    d.click("colorDialog.space.rec2100-hlg");
+    d.click("colorDialog.hlgMode.quicktime");
     d.snapshot("color-interpret-footage", None);
     d.click("colorDialog.ok");
     let info = d.exec("media.colorInfo", json!({"item": item}));
+    assert_eq!(info["override"], "rec2100-hlg", "{info}");
+    assert_eq!(info["hlgModeOverride"], "quicktime", "{info}");
+    d.ok("ui.menu.invoke", json!({"id": "clip.interpretFootage"}));
+    d.frames(3);
+    d.click("colorDialog.hlgMode.broadcast");
+    d.click("colorDialog.space.slog3-sgamut3cine");
+    assert!(d.ids("colorDialog.hlgMode.").is_empty());
+    d.click("colorDialog.ok");
+    let info = d.exec("media.colorInfo", json!({"item": item}));
     assert_eq!(info["override"], "slog3-sgamut3cine", "{info}");
+    assert_eq!(info["hlgModeOverride"], "quicktime", "{info}");
     // Sequence ▸ Color Management…: Rec. 2100 PQ
     let r = d.ok("ui.menu.invoke", json!({"id": "sequence.colorSettings"}));
     assert_eq!(r["dialog"], "sequenceColor");
@@ -290,11 +302,13 @@ fn interpret_footage_and_sequence_color_dialogs_and_hdr_scopes() {
     d.frames(6);
     assert!(d.ids("scopes.").iter().any(|i| i == "scopes.hdrWaveform"), "{:?}", d.ids("scopes."));
     d.snapshot("color-hdr-scopes", None);
-    // undo the working space and the interpretation
+    // Undo the working space and both interpretation edits.
+    d.exec("edit.undo", json!({}));
     d.exec("edit.undo", json!({}));
     d.exec("edit.undo", json!({}));
     let info = d.exec("media.colorInfo", json!({"item": item}));
     assert_eq!(info["override"], Value::Null, "{info}");
+    assert_eq!(info["hlgModeOverride"], Value::Null, "{info}");
 }
 
 #[test]

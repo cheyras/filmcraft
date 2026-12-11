@@ -196,6 +196,74 @@ fn interpret_footage_and_sequence_colour_settings() {
 }
 
 #[test]
+fn color_info_identifies_hlg_with_dolby_vision_8_4() {
+    let mut s = demo();
+    let clip = pick_clip(&mut s);
+    let item = s.active_sequence().unwrap().find_item(clip).unwrap().1.item;
+    let media = std::sync::Arc::make_mut(&mut s.project).item_mut(item).unwrap().as_media_mut().unwrap();
+    let video = media.info.video.as_mut().unwrap();
+    video.color = filmcraft_color::ColorInfo {
+        primaries: filmcraft_color::Primaries::Bt2020,
+        transfer: filmcraft_color::Transfer::Hlg,
+        matrix: filmcraft_color::Matrix::Bt2020Ncl,
+        range: filmcraft_color::Range::Limited,
+    };
+    video.dolby_vision = Some(filmcraft_media::DolbyVisionInfo {
+        profile: 8,
+        level: 5,
+        base_layer_compatibility_id: 4,
+        rpu_present: true,
+        enhancement_layer_present: false,
+        base_layer_present: true,
+    });
+    let info = s.execute("media.colorInfo", json!({"item": item.0})).unwrap();
+    assert_eq!(info["detected"], "rec2100-hlg");
+    assert_eq!(info["effective"], "rec2100-hlg");
+    assert_eq!(info["detectedLabel"], "HLG + Dolby Vision 8.4");
+    assert_eq!(info["dolbyVision"]["level"], 5);
+    assert_eq!(info["dolbyVision"]["baseLayerCompatibilityId"], 4);
+    assert_eq!(info["dolbyVision"]["rpuPresent"], true);
+    assert_eq!(info["hlgMode"], "quicktime");
+    assert_eq!(info["hlgModeLabel"], "HLG: match Apple/QuickTime");
+    assert!(info["hlgModeOverride"].is_null());
+
+    s.execute("clip.interpretFootage", json!({"hlgMode": "broadcast"})).unwrap();
+    let broadcast = s.execute("media.colorInfo", json!({"item": item.0})).unwrap();
+    assert_eq!(broadcast["hlgMode"], "broadcast");
+    assert_eq!(broadcast["hlgModeOverride"], "broadcast");
+    assert_eq!(broadcast["hlgModeLabel"], "HLG: 1000-nit + BT.2390");
+    s.execute("clip.interpretFootage", json!({"hlgMode": null, "pixelAspect": "file"})).unwrap();
+    assert_eq!(s.execute("media.colorInfo", json!({"item": item.0})).unwrap()["hlgModeOverride"], "broadcast");
+    s.execute("clip.interpretFootage", json!({"hlgMode": "auto"})).unwrap();
+    assert_eq!(s.execute("media.colorInfo", json!({"item": item.0})).unwrap()["hlgMode"], "quicktime");
+    assert!(s.execute("clip.interpretFootage", json!({"hlgMode": "bad"})).is_err());
+
+    s.execute("clip.interpretFootage", json!({"colorSpace": "rec709"})).unwrap();
+    let overridden = s.execute("media.colorInfo", json!({"item": item.0})).unwrap();
+    assert_eq!(overridden["effective"], "rec709");
+    assert_eq!(overridden["detectedLabel"], info["detectedLabel"]);
+}
+
+#[test]
+fn ordinary_hlg_defaults_to_broadcast_and_can_choose_quicktime() {
+    let mut s = demo();
+    let clip = pick_clip(&mut s);
+    let item = s.active_sequence().unwrap().find_item(clip).unwrap().1.item;
+    let media = std::sync::Arc::make_mut(&mut s.project).item_mut(item).unwrap().as_media_mut().unwrap();
+    let video = media.info.video.as_mut().unwrap();
+    video.color = filmcraft_color::ColorInfo {
+        primaries: filmcraft_color::Primaries::Bt2020,
+        transfer: filmcraft_color::Transfer::Hlg,
+        matrix: filmcraft_color::Matrix::Bt2020Ncl,
+        range: filmcraft_color::Range::Limited,
+    };
+    let info = s.execute("media.colorInfo", json!({"item": item.0})).unwrap();
+    assert_eq!(info["hlgMode"], "broadcast");
+    s.execute("clip.interpretFootage", json!({"hlgMode": "quicktime"})).unwrap();
+    assert_eq!(s.execute("media.colorInfo", json!({"item": item.0})).unwrap()["hlgMode"], "quicktime");
+}
+
+#[test]
 fn lumetri_presets_list_apply_and_thumbnails() {
     let mut s = demo();
     let clip = pick_clip(&mut s);

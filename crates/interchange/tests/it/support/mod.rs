@@ -25,6 +25,7 @@ pub fn media_info(name: &str, video: bool, audio: bool, rate: FrameRate, secs: i
             has_alpha: false,
             bitrate: None,
             hdr: None,
+            dolby_vision: None,
             color_assumed: None,
         }),
         audio_streams: audio

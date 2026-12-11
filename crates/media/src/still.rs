@@ -116,6 +116,7 @@ impl StillSource {
                 has_alpha,
                 bitrate: None,
                 hdr: None,
+                dolby_vision: None,
                 color_assumed: None,
             }),
             audio_streams: Vec::new(),

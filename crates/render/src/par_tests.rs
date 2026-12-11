@@ -48,6 +48,7 @@ fn halves(w: u32, h: u32, par: (u32, u32)) -> Halves {
             has_alpha: false,
             bitrate: None,
             hdr: None,
+            dolby_vision: None,
             color_assumed: None,
         }),
         audio_streams: Vec::new(),

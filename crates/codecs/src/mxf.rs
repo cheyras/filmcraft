@@ -321,6 +321,7 @@ impl MxfSource {
                 has_alpha: p.alpha_depth > 0,
                 bitrate: (secs > 0.0).then(|| (bytes_total as f64 * 8.0 / (t.samples.len().max(1) as f64 / rate.as_f64().max(1e-9))) as u64),
                 hdr: None,
+                dolby_vision: None,
                 color_assumed: Some(filmcraft_color::ColorAssumed::ALL),
             });
         }

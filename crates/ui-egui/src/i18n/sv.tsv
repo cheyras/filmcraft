@@ -384,6 +384,10 @@
 	Media colour space (from file metadata): {detected}	Mediefärgrymd (från filens metadata): {detected}
 	Override media colour space:	Åsidosätt mediefärgrymd:
 	Use file metadata	Använd filens metadata
+	HLG to SDR look:	Utseende vid konvertering från HLG till SDR:
+	Automatic (Dolby Vision 8.4 uses QuickTime)	Automatiskt (Dolby Vision 8.4 använder QuickTime)
+	HLG: match Apple/QuickTime	HLG: matcha Apple/QuickTime
+	HLG: 1000-nit + BT.2390	HLG: 1 000 nits + BT.2390
 	Sequence Color Management	Sekvensens färghantering
 	Working Color Space	Arbetsfärgrymd
 	Wide gamut color (composite in BT.2020)	Brett färgomfång (sammansätt i BT.2020)

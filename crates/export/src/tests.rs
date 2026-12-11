@@ -327,6 +327,7 @@ fn hdr_exports_signal_pq_and_hlg() {
         let f = src.video_frame(FrameRequest::full(Tick::ZERO)).unwrap();
         let back = filmcraft_render::colorman::decode(&Project::new("x"), ItemId(0), &f, 1, &ColorPipeline::REC709);
         let c = filmcraft_render::Image::unpremul(back.get(160, 90));
+        // An untagged HLG re-import uses the 1000 cd/m² OOTF and BT.2390 SDR roll-off.
         assert!(c[0] > 0.6 && c[1] < 0.05 && c[2] < 0.05, "{path}: {c:?}");
         // ffprobe agrees
         let Some(ffprobe) = filmcraft_testkit::ffprobe_or_skip("hdr export signalling") else { continue };

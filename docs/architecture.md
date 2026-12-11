@@ -555,8 +555,10 @@ with different vertex counts hold). Feather, Opacity and Expansion are ordinary 
 
 ```text
 frame (Y'CbCr/RGB + metadata) ─► source colour space: Interpret Footage override, else VUI/colr/MKV Colour
-  ─► decode table (sRGB/BT.709, PQ, HLG scene light, camera log) ─► HLG OOTF ─► 3×3 to working gamut
-  ─► BT.2390 tone map (HDR/log into an SDR sequence, Auto Tone Map Media) ─► gamut compression
+  ─► decode table (sRGB/BT.709, PQ, HLG scene light, camera log)
+  ─► HLG OOTF (100 cd/m² for iPhone/QuickTime SDR mode, 1000 cd/m² otherwise) ─► 3×3 to working gamut
+  ─► BT.2390 tone map (PQ, log and broadcast HLG into an SDR sequence) ─► gamut fit
+  ─► QuickTime luminance curve (iPhone mode with Auto Tone Map Media in an SDR sequence)
   ─► effects + compositing in working linear (1.0 = reference white = SDR white = 203 cd/m²)
   ─► monitors: working → SDR BT.709 (tone map from HDR, gamut map from BT.2020)
   ─► HDR export: working → PQ/HLG BT.2020 R'G'B' → Y'CbCr (BT.2020 NCL) + VUI/colr/mdcv/clli/SEI
@@ -564,8 +566,10 @@ frame (Y'CbCr/RGB + metadata) ─► source colour space: Interpret Footage over
 
 - **Model.** `SequenceSettings::color` (`ColorPipeline`: working space Rec. 709 / Rec. 2100 PQ /
   Rec. 2100 HLG, wide gamut, auto tone map) and `Interpretation::color_space` (per media item;
-  `None` = from metadata). Commands: `sequence.colorSettings`, `clip.interpretFootage`,
-  `color.spaces`, `media.colorInfo`. Where no tag in a file gives the matrix, transfer or
+  `None` = from metadata). HLG interpretation is automatic from the Dolby Vision 8.4 signature,
+  or selectable per clip as "HLG: match Apple/QuickTime" / "HLG: 1000-nit + BT.2390".
+  Commands: `sequence.colorSettings`, `clip.interpretFootage`, `color.spaces`, `media.colorInfo`.
+  Where no tag in a file gives the matrix, transfer or
   primaries, the metadata holds a default (BT.709 transfer and primaries, the matrix by frame
   size); `media.colorInfo`'s `assumed` and `probe`'s `video.color_assumed` say which.
 - **Maths** in `filmcraft-color` (`transform`, `log`, `spaces`; formulas and sources in

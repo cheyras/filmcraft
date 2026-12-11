@@ -107,6 +107,7 @@ impl GeneratorSource {
             has_alpha: matches!(generator, Generator::TransparentVideo),
             bitrate: None,
             hdr: None,
+            dolby_vision: None,
             color_assumed: None,
         });
         let audio =

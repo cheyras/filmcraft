@@ -3338,6 +3338,10 @@
 	Use End Color	끝 색상 사용
 	Use File	파일 사용
 	Use file metadata	파일 메타데이터 사용
+	HLG to SDR look:	HLG에서 SDR로 변환할 때의 룩:
+	Automatic (Dolby Vision 8.4 uses QuickTime)	자동(Dolby Vision 8.4는 QuickTime 사용)
+	HLG: match Apple/QuickTime	HLG: Apple/QuickTime과 일치
+	HLG: 1000-nit + BT.2390	HLG: 1000니트 + BT.2390
 	Use Glow Color	광선 색상 사용
 	Use Maximum Render Quality	최고 렌더 품질 사용
 	Use Media Source	미디어 소스 사용
