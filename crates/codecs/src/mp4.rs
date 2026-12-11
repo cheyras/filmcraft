@@ -18,6 +18,8 @@ use crate::gop::{GopCache, VideoSamples};
 use crate::video::VideoDecoder;
 use crate::{CodecError, make_video_decoder};
 
+mod dolby_vision;
+
 /// Most bytes read from one AAC access unit when probing for HE-AAC at open (8 channels × 6144 bits).
 const MAX_AAC_PROBE_UNIT: usize = 8 * 6144 / 8;
 
@@ -315,6 +317,11 @@ impl Mp4Source {
                 has_alpha: matches!(&entry.codec, CodecConfig::Apv(a) if a.chroma_format_idc == 4),
                 bitrate,
                 hdr: entry.video.as_ref().and_then(|v| hdr_metadata(v.mastering_display.as_ref(), v.content_light)),
+                dolby_vision: if matches!(entry.codec, CodecConfig::Hevc(_)) {
+                    dolby_vision::configuration(&bytes, file.moov_offset, t.id, entry.format)
+                } else {
+                    None
+                },
                 color_assumed: Some(assumed),
             };
             if rotation % 2 == 1 {

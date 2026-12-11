@@ -5,10 +5,9 @@
 //! therefore keeps its values when it is placed in an HDR sequence, and HDR highlights are
 //! simply values above 1.0. Log media decodes to scene-linear reflectance (18 % grey = 0.18).
 //!
-//! **Input** ([`InputTransform`]): signal → per-channel decode table (curve) → HLG OOTF (BT.2100,
-//! 1000 cd/m² nominal peak, γ = 1.2) → 3×3 gamut matrix into the working primaries → tone mapping
-//! (only when an HDR or log source enters an SDR working space and Auto Tone Map is on) → gamut
-//! compression (only when the source gamut is wider than the working gamut).
+//! **Input** ([`InputTransform`]): signal → per-channel decode table (curve) → HLG OOTF
+//! → 3×3 gamut matrix into the working primaries → PQ/log tone mapping → gamut mapping.
+//! Auto Tone Map chooses the SDR OOTF for HLG or enables the PQ/log tone map in SDR sequences.
 //!
 //! **Output** ([`OutputTransform`]): working linear → display-referred SDR BT.709 for monitors
 //! (tone mapping from HDR working spaces, gamut mapping from wide gamut), or → encoded PQ/HLG
@@ -16,8 +15,9 @@
 //! just enough to fit ([`desaturate_into_gamut`]), so in-gamut colours (e.g. BT.709 content in a
 //! BT.2020 working space) come back exactly.
 //!
-//! **Tone mapping** is the ITU-R BT.2390 EETF (Hermite knee in the PQ domain) applied to
-//! max(R,G,B) and used as a ratio on RGB, so hue and saturation are preserved. **Gamut
+//! **Tone mapping** scales RGB by a single ratio to preserve chromaticity. HLG input into an SDR
+//! working space uses the BT.2100 OOTF with the system gamma for a 100 cd/m² display.
+//! PQ/log input and HDR monitoring use the ITU-R BT.2390 EETF on max(R,G,B). **Gamut
 //! compression** pulls out-of-gamut colours (negative components after the matrix) towards the
 //! achromatic axis with a per-channel distance compression after the ACES Reference Gamut
 //! Compression (threshold 0.8, limit 1.25, power 1.2); colours inside 80 % of the gamut boundary
@@ -33,6 +33,8 @@ pub const REFERENCE_WHITE_NITS: f64 = 203.0;
 /// without metadata.
 pub const HDR_PEAK_NITS: f64 = 1000.0;
 const HLG_GAMMA: f64 = 1.2;
+// BT.2100 extended system gamma at 100 cd/m²: 1.2 × 1.111^log₂(100/1000).
+const HLG_SDR_GAMMA: f64 = 0.845_906_630_892_968_4;
 /// Source peak assumed when tone mapping log media: the curve's own peak, capped here so the
 /// BT.2390 knee starts above mid grey (≈ 45 cd/m², i.e. 0.22 in working units).
 pub const LOG_PEAK_NITS: f64 = 4000.0;
@@ -184,6 +186,32 @@ pub fn gamut_compress(c: [f32; 3]) -> [f32; 3] {
     })
 }
 
+/// HLG display transform after inverse OETF. For positive scene luminance, the OOTF scales
+/// RGB by `scale × (luma · RGB) ^ gamma_minus_one`. Black maps to zero.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HlgOotf {
+    pub luma: [f32; 3],
+    pub scale: f32,
+    pub gamma_minus_one: f32,
+}
+
+#[inline]
+fn luminance(c: [f32; 3], l: [f32; 3]) -> f32 {
+    l[0] * c[0] + l[1] * c[1] + l[2] * c[2]
+}
+
+/// Fit a nonnegative SDR colour into peak white while keeping luminance and hue.
+#[inline]
+fn desaturate_highlight(c: [f32; 3], luma: [f32; 3]) -> [f32; 3] {
+    let peak = c[0].max(c[1]).max(c[2]);
+    if peak <= 1.0 {
+        return c;
+    }
+    let y = luminance(c, luma).min(1.0);
+    let t = (1.0 - y) / (peak - y);
+    c.map(|v| y + (v - y) * t)
+}
+
 /// Source → working-space conversion for one colour space.
 #[derive(Clone, Debug)]
 pub struct InputTransform {
@@ -191,13 +219,14 @@ pub struct InputTransform {
     pub table: DecodeTable,
     matrix: [[f32; 3]; 3],
     identity_matrix: bool,
-    /// HLG OOTF luma weights (BT.2020) and the scale to working units.
-    hlg: Option<([f32; 3], f32)>,
+    hlg: Option<HlgOotf>,
     tone: Option<ToneMap>,
     compress: bool,
     /// Display-referred wide-gamut media (BT.2020 / P3 / HDR): desaturate into the working gamut
     /// with these luma weights instead of the camera-gamut compression.
     desaturate: Option<[f32; 3]>,
+    /// Fit HLG highlights into the SDR gamut's upper boundary as well.
+    limit_sdr_gamut: bool,
 }
 
 impl InputTransform {
@@ -207,24 +236,35 @@ impl InputTransform {
         let wg = pipe.working_gamut();
         let m = gamut_matrix(src.gamut(), wg);
         let identity_matrix = src.gamut() == wg;
+        let auto_tone = src.is_hdr() && !pipe.working.is_hdr() && pipe.auto_tone_map;
+        let luma = wg.luma().map(|v| v as f32);
+        let hlg_sdr = auto_tone && curve == Curve::Hlg;
         let hlg = (curve == Curve::Hlg).then(|| {
-            let l = Gamut::Bt2020.luma();
-            ([l[0] as f32, l[1] as f32, l[2] as f32], (HDR_PEAK_NITS / REFERENCE_WHITE_NITS) as f32)
+            let (scale, gamma) = if hlg_sdr { (1.0, HLG_SDR_GAMMA) } else { ((HDR_PEAK_NITS / REFERENCE_WHITE_NITS) as f32, HLG_GAMMA) };
+            HlgOotf { luma: Gamut::Bt2020.luma().map(|v| v as f32), scale, gamma_minus_one: (gamma - 1.0) as f32 }
         });
         let peak = match curve {
             Curve::Pq => src_peak_nits.unwrap_or(HDR_PEAK_NITS).clamp(REFERENCE_WHITE_NITS, 10_000.0),
-            Curve::Hlg => HDR_PEAK_NITS,
             Curve::Log(c) => (c.peak_linear() * REFERENCE_WHITE_NITS).clamp(REFERENCE_WHITE_NITS, LOG_PEAK_NITS),
             _ => REFERENCE_WHITE_NITS,
         };
-        let tone = (src.is_hdr() && !pipe.working.is_hdr() && pipe.auto_tone_map).then(|| ToneMap::new(peak, REFERENCE_WHITE_NITS));
+        let tone = (auto_tone && curve != Curve::Hlg).then(|| ToneMap::new(peak, REFERENCE_WHITE_NITS));
         let wider = !identity_matrix && !gamut_within(src.gamut(), wg);
         // camera gamuts (log media) get the soft compression; display gamuts keep their in-gamut
         // colours exactly (BT.709 content in a BT.2020 file comes back unchanged)
         let compress = wider && src.is_log();
-        let l = wg.luma();
-        let desaturate = (wider && !src.is_log()).then(|| [l[0] as f32, l[1] as f32, l[2] as f32]);
-        InputTransform { source: src, table: DecodeTable::for_curve(curve, range), matrix: to_f32(&m), identity_matrix, hlg, tone, compress, desaturate }
+        let desaturate = (wider && !src.is_log()).then_some(luma);
+        InputTransform {
+            source: src,
+            table: DecodeTable::for_curve(curve, range),
+            matrix: to_f32(&m),
+            identity_matrix,
+            hlg,
+            tone,
+            compress,
+            desaturate,
+            limit_sdr_gamut: hlg_sdr && desaturate.is_some(),
+        }
     }
 
     /// Whether anything happens after the per-channel table.
@@ -235,9 +275,10 @@ impl InputTransform {
     /// The per-pixel stage (input: the table's output).
     #[inline]
     pub fn apply(&self, mut c: [f32; 3]) -> [f32; 3] {
-        if let Some((l, k)) = self.hlg {
-            let ys = (l[0] * c[0] + l[1] * c[1] + l[2] * c[2]).max(0.0);
-            let g = k * ys.powf((HLG_GAMMA - 1.0) as f32);
+        if let Some(hlg) = self.hlg {
+            let ys = luminance(c, hlg.luma);
+            // The SDR OOTF exponent is negative. At black, use the zero-output limit.
+            let g = if ys > 0.0 { hlg.scale * ys.powf(hlg.gamma_minus_one) } else { 0.0 };
             c = c.map(|v| v * g);
         }
         if !self.identity_matrix {
@@ -251,6 +292,9 @@ impl InputTransform {
         }
         if let Some(l) = self.desaturate {
             c = desaturate_into_gamut(c, l);
+            if self.limit_sdr_gamut {
+                c = desaturate_highlight(c, l);
+            }
         }
         c
     }
@@ -280,6 +324,7 @@ impl InputTransform {
             matrix: (!self.identity_matrix).then_some(self.matrix),
             tone: self.tone.as_ref().map(|t| (t.src_peak_nits as f32, t.dst_peak_nits as f32)),
             desaturate: self.desaturate,
+            limit_sdr_gamut: self.limit_sdr_gamut,
         })
     }
 }
@@ -299,14 +344,15 @@ pub enum GpuCurve {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GpuInputParams {
     pub curve: GpuCurve,
-    /// HLG OOTF: BT.2020 luma weights and the scale to working units.
-    pub hlg: Option<([f32; 3], f32)>,
+    pub hlg: Option<HlgOotf>,
     /// Into the working primaries (row-major), when they differ.
     pub matrix: Option<[[f32; 3]; 3]>,
     /// BT.2390 tone mapping (source peak, target peak) in cd/m², on max(R,G,B) as a ratio.
     pub tone: Option<(f32, f32)>,
     /// Luma weights to desaturate into the working gamut with ([`desaturate_into_gamut`]).
     pub desaturate: Option<[f32; 3]>,
+    /// Also desaturate highlights above SDR white.
+    pub limit_sdr_gamut: bool,
 }
 
 /// Whether gamut `a` lies inside gamut `b` (so no compression is needed going a → b).
@@ -323,7 +369,7 @@ pub fn desaturate_into_gamut(c: [f32; 3], luma: [f32; 3]) -> [f32; 3] {
     if mn >= 0.0 {
         return c;
     }
-    let y = luma[0] * c[0] + luma[1] * c[1] + luma[2] * c[2];
+    let y = luminance(c, luma);
     if y <= 0.0 {
         return [0.0; 3];
     }
@@ -450,6 +496,60 @@ mod tests {
     }
 
     #[test]
+    fn hlg_sdr_matches_reference_patches() {
+        // Independent double-precision model and Apple measurements in storytold/effectcraft#3799.
+        let t = InputTransform::new(ColorSpace::Rec2100Hlg, Range::Limited, &ColorPipeline::REC709, None);
+        let patches = [
+            ([0.25; 3], [55; 3], [55; 3]),
+            ([0.50; 3], [98; 3], [98; 3]),
+            ([0.75; 3], [154; 3], [154; 3]),
+            ([1.00; 3], [255; 3], [254; 3]),
+            ([0.68, 0.55, 0.47], [157, 100, 87], [152, 98, 86]),
+            ([0.40, 0.52, 0.30], [63, 105, 52], [64, 102, 50]),
+            ([0.28, 0.31, 0.45], [51, 66, 98], [50, 63, 94]),
+            ([0.76, 0.75, 0.71], [161, 154, 139], [161, 152, 141]),
+        ];
+        for (signal, model, apple) in patches {
+            let actual = t.convert(signal).map(|v| (255.0 * linear_to_srgb(v)).round() as u8);
+            for ((actual, model), apple) in actual.into_iter().zip(model).zip(apple) {
+                assert!(actual.abs_diff(model) <= 1, "{signal:?}: FilmCraft {actual}, model {model}");
+                assert!(actual.abs_diff(apple) <= 6, "{signal:?}: FilmCraft {actual}, Apple {apple}");
+            }
+        }
+    }
+
+    #[test]
+    fn hlg_sdr_ramp_keeps_highlight_detail_and_handles_black() {
+        let t = InputTransform::new(ColorSpace::Rec2100Hlg, Range::Full, &ColorPipeline::REC709, None);
+        let mut previous = t.convert([0.0; 3])[0];
+        assert_eq!(previous, 0.0);
+        for i in 1..=1023 {
+            let current = t.convert([i as f32 / 1023.0; 3])[0];
+            assert!(current > previous, "{i}: {current} follows {previous}");
+            previous = current;
+        }
+        assert!((previous - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn hlg_sdr_gamut_fit_retains_bright_color_luminance_and_hue() {
+        let t = InputTransform::new(ColorSpace::Rec2100Hlg, Range::Full, &ColorPipeline::REC709, None);
+        // Saturated yellow-red with all channels positive in BT.709, but red above SDR white.
+        let signal = [1.0, 0.85, 0.7];
+        let scene = signal.map(hlg_inverse_oetf);
+        let bt2020 = Gamut::Bt2020.luma().map(|w| w as f32);
+        let scale = luminance(scene, bt2020).powf((HLG_SDR_GAMMA - 1.0) as f32);
+        let raw = crate::spaces::apply3(&t.matrix, scene.map(|v| v * scale));
+        let c = t.convert(signal);
+        let bt709 = Gamut::Bt709.luma().map(|w| w as f32);
+        assert!(raw[0] > 1.0 && raw[2] > 0.0, "{raw:?}");
+        assert!(c.iter().all(|v| (0.0..=1.0 + 1e-6).contains(v)), "{c:?}");
+        assert!((luminance(c, bt709) - luminance(raw, bt709)).abs() < 1e-5, "{c:?} vs {raw:?}");
+        let hue = |c: [f32; 3]| (c[1] - c[2]) / (c[0] - c[2]);
+        assert!((hue(c) - hue(raw)).abs() < 1e-5, "{c:?} vs {raw:?}");
+    }
+
+    #[test]
     fn eetf_properties() {
         // identity below the knee, continuous, monotone, hits the target peak
         let (s, d) = (1000.0, 203.0);
@@ -517,7 +617,27 @@ mod tests {
         let hlg = p(ColorSpace::Rec2100Hlg).unwrap();
         assert_eq!(hlg.curve, GpuCurve::Hlg);
         assert!(hlg.hlg.is_some() && hlg.matrix.is_some() && hlg.desaturate.is_some());
-        assert_eq!(hlg.tone, Some((HDR_PEAK_NITS as f32, REFERENCE_WHITE_NITS as f32)));
+        assert_eq!(hlg.tone, None);
+        let ootf = hlg.hlg.unwrap();
+        assert_eq!(ootf.scale, 1.0);
+        assert!((ootf.gamma_minus_one + 0.1541).abs() < 1e-4);
+        assert!(hlg.limit_sdr_gamut);
+        let default = ColorPipeline { auto_tone_map: false, ..ColorPipeline::REC709 };
+        let wide = ColorPipeline { wide_gamut: true, ..ColorPipeline::REC709 };
+        for pipeline in [default, hdr(WorkingSpace::Rec2100Hlg), hdr(WorkingSpace::Rec2100Pq), wide] {
+            let t = InputTransform::new(ColorSpace::Rec2100Hlg, Range::Limited, &pipeline, None);
+            let p = t.gpu_params().unwrap();
+            let ootf = p.hlg.unwrap();
+            assert_eq!(p.tone, None);
+            assert!(!p.limit_sdr_gamut);
+            if pipeline.wide_gamut {
+                assert!((t.convert([1.0; 3])[0] - 1.0).abs() < 1e-6);
+                assert!((ootf.gamma_minus_one + 0.1541).abs() < 1e-4);
+            } else {
+                assert!((t.convert([0.75; 3])[0] - 1.0).abs() < 0.01);
+                assert_eq!(ootf.gamma_minus_one, 0.2);
+            }
+        }
         let pq = InputTransform::new(ColorSpace::Rec2100Pq, Range::Limited, &ColorPipeline::REC709, Some(4000.0)).gpu_params().unwrap();
         assert_eq!((pq.curve, pq.hlg, pq.tone), (GpuCurve::Pq, None, Some((4000.0, REFERENCE_WHITE_NITS as f32))));
         let sdr2020 = p(ColorSpace::Rec2020).unwrap();

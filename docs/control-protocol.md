@@ -186,6 +186,10 @@ params the menu entries open dialogs (ids `colorDialog.space.<id>`, `colorDialog
 `lumetri.input_lut`, `lumetri.look_lut`, `lumetri.switch.<section>`, `lumetri.section.<section>`,
 `lumetri.match.*`; HDR scopes: `scopes.hdrWaveform`. `file.exportMedia {sdr: true}` exports an HDR
 sequence as tone-mapped SDR.
+`media.colorInfo` returns `dolbyVision` when the selected HEVC track in MOV or MP4 signals a
+configuration. Its `profile` and `level` are separate from `baseLayerCompatibilityId`. HLG with
+profile 8 and compatibility ID 4 has the `detectedLabel` `iPhone HDR (HLG + Dolby Vision 8.4)` and
+the `detected` color-space ID `rec2100-hlg`.
 
 **Keyboard shortcuts** (`crates/engine/src/shortcuts.rs`): `shortcuts.list {query?, panel?}`,
 `shortcuts.get`, `shortcuts.set {command, keys, panel?, add?, keepConflicts?}`, `shortcuts.clear`,

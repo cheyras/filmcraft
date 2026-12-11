@@ -509,8 +509,8 @@ fn fast_half_float_conversion_matches_the_reference_for_every_value() {
 }
 
 /// HDR and wide-gamut Y'CbCr on a Rec. 709 sequence (#965): the shader's colour management
-/// (curve, HLG OOTF, BT.2020 → 709 matrix, BT.2390 tone mapping, desaturation) matches the CPU
-/// running the same `InputTransform`.
+/// (curve, HLG SDR OOTF, BT.2020 → 709 matrix, gamut fit) matches the CPU
+/// running the same `InputTransform`. The HLG ramp includes black and bright saturated colors.
 #[test]
 fn hdr_input_gpu_matches_cpu() {
     use filmcraft_color::{ColorInfo, ColorPipeline, ColorSpace, InputTransform, Matrix, Primaries, Transfer};
@@ -528,7 +528,7 @@ fn hdr_input_gpu_matches_cpu() {
     let data = PixelData::Yuv16 { planes: [Arc::new(y), Arc::new(cb), Arc::new(cr)], chroma: Chroma::C444, bits: 10, alpha: None };
     let hdr = |transfer| ColorInfo { matrix: Matrix::Bt2020Ncl, transfer, primaries: Primaries::Bt2020, range: Range::Limited };
     let cases = [
-        ("HLG", hdr(Transfer::Hlg), None),
+        ("HLG to SDR", hdr(Transfer::Hlg), None),
         ("PQ", hdr(Transfer::Pq), None),
         ("PQ 4000 cd/m²", hdr(Transfer::Pq), Some(4000.0)),
         ("BT.2020 SDR", ColorInfo { primaries: Primaries::Bt2020, ..ColorInfo::REC709 }, None),

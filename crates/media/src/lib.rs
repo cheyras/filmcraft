@@ -116,6 +116,25 @@ pub enum MediaKind {
     Synthetic,
 }
 
+/// Dolby Vision signaling from a video sample entry. The level and base-layer compatibility ID
+/// are separate fields: profile 8.4 means profile 8 with an HLG-compatible base layer (ID 4).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DolbyVisionInfo {
+    pub profile: u8,
+    pub level: u8,
+    pub base_layer_compatibility_id: u8,
+    pub rpu_present: bool,
+    pub enhancement_layer_present: bool,
+    pub base_layer_present: bool,
+}
+
+impl DolbyVisionInfo {
+    pub fn is_profile_8_4(self) -> bool {
+        self.profile == 8 && self.base_layer_compatibility_id == 4 && self.rpu_present && self.base_layer_present && !self.enhancement_layer_present
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct VideoStreamInfo {
     pub width: u32,
@@ -131,6 +150,9 @@ pub struct VideoStreamInfo {
     /// HDR static metadata (mastering display, content light level) when the file carries it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hdr: Option<filmcraft_color::HdrMetadata>,
+    /// Dolby Vision configuration signaled by the container.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dolby_vision: Option<DolbyVisionInfo>,
     /// Which values of `color` are FilmCraft's defaults rather than read from the file. `None`
     /// where the source doesn't say: stills, generated media, MPEG program and transport streams,
     /// and media info saved before this was recorded.

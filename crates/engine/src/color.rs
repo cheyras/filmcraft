@@ -362,9 +362,16 @@ fn color_info(s: &mut Session, p: &Value) -> Result<Value> {
     let Some(ItemKind::Media(m)) = s.project.item(id).map(|i| &i.kind) else { return Err(bad("media.colorInfo", "not a media item")) };
     let detected = m.info.video.as_ref().map(|v| ColorSpace::from_info(&v.color));
     let effective = m.interpret.color_space.or(detected);
+    let dolby_vision = m.info.video.as_ref().and_then(|v| v.dolby_vision);
+    let detected_label = if detected == Some(ColorSpace::Rec2100Hlg) && dolby_vision.is_some_and(|d| d.is_profile_8_4()) {
+        Some("iPhone HDR (HLG + Dolby Vision 8.4)")
+    } else {
+        detected.map(|c| c.label())
+    };
     Ok(json!({
         "detected": detected.map(|c| c.id()),
-        "detectedLabel": detected.map(|c| c.label()),
+        "detectedLabel": detected_label,
+        "dolbyVision": dolby_vision,
         "metadata": m.info.video.as_ref().map(|v| json!({"transfer": format!("{:?}", v.color.transfer), "primaries": format!("{:?}", v.color.primaries), "matrix": format!("{:?}", v.color.matrix), "range": format!("{:?}", v.color.range)})),
         // which `metadata` values no tag in the file gave (FilmCraft's defaults); null when unknown
         "assumed": m.info.video.as_ref().and_then(|v| v.color_assumed),

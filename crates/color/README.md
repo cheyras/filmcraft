@@ -9,7 +9,7 @@ gamut mapping, and LUT files.
 | `lib.rs` | `Matrix`/`Transfer`/`Primaries`/`Range`/`ColorInfo` (stream metadata), Y'CbCr↔R'G'B', sRGB, PQ (ST 2084), HLG (ARIB STD-B67), HSL, hex colours |
 | `log` | camera log curves (encode/decode), their signal domains |
 | `spaces` | gamuts and 3×3 matrices (SMPTE RP 177), `ColorSpace` (Interpret Footage choices), `WorkingSpace`, `ColorPipeline` |
-| `transform` | `InputTransform` (source → working), `OutputTransform` (working → monitor / export), BT.2390 tone mapping, gamut compression |
+| `transform` | `InputTransform` (source → working), `OutputTransform` (working → monitor / export), HLG and BT.2390 tone mapping, gamut compression |
 | `lut` | `.cube` (1D, 3D, shaper + 3D) and `.3dl` parse/write, tetrahedral interpolation |
 
 ## Working units
@@ -67,14 +67,24 @@ the result against the published BT.709 RGB→XYZ and BT.2087 BT.709→BT.2020 m
 ## HDR transfer functions
 
 * **PQ** (SMPTE ST 2084 / BT.2100): decoded to absolute cd/m², then divided by 203.
-* **HLG** (ARIB STD-B67 / BT.2100): inverse OETF to scene light, then the BT.2100 OOTF
-  `Fd = Lw·Ys^(γ−1)·E` with Lw = 1000 cd/m², γ = 1.2 and Ys from BT.2020 luma, then ÷ 203. A 75 %
-  HLG signal lands at reference white (BT.2408). HLG export applies the inverse OOTF and the OETF.
+* **HLG** (ARIB STD-B67 / BT.2100) applies the inverse OETF to get scene light, then the
+  BT.2100 OOTF `Fd = Lw·Ys^(γ−1)·E`, where `Ys` is BT.2020 luminance. In HDR working spaces
+  or with Auto Tone Map Media off, `Lw = 1000 cd/m²` and `γ = 1.2`, and the result is divided
+  by 203. A 75% HLG signal lands at reference white (BT.2408). HLG export applies the inverse
+  OOTF and the OETF.
 
 ## Tone mapping (HDR/log → SDR)
 
-When an HDR or log source enters a Rec. 709 working space with **Auto Tone Map Media** on (the
-default), and on the monitors of an HDR sequence, FilmCraft applies the **ITU-R BT.2390 EETF**:
+With **Auto Tone Map Media** enabled in a Rec. 709 sequence, HLG uses the BT.2100 OOTF for a
+100 cd/m² display. The extended system gamma is `1.2·1.111^log₂(100/1000) ≈ 0.846`. After dividing
+by 100 cd/m², the result is in SDR working units. The OOTF scales all three channels by
+`Ys^(γ−1)` and maps 100% neutral HLG to SDR white. FilmCraft converts the result to the working
+primaries and fits out-of-range Rec. 709 values by desaturating toward their luminance. It applies
+the OOTF once. The 100 cd/m² setting follows comparisons of color patches and iPhone footage
+against Apple’s SDR export. [Measurement data](https://github.com/storytold/effectcraft/issues/3799#measured)
+
+PQ and log media entering those sequences use the **ITU-R BT.2390 EETF**. The same EETF maps an
+HDR sequence to an SDR monitor or export.
 
 1. m = max(R, G, B) in working units, converted to cd/m² (×203) and PQ-encoded, normalised by the
    PQ value of the source peak;
@@ -82,10 +92,11 @@ default), and on the monitors of an HDR sequence, FilmCraft applies the **ITU-R 
    unchanged; above it a Hermite spline maps the rest of the range onto [KS, maxLum];
 3. RGB is scaled by m'/m, which keeps hue and saturation.
 
-Source peak: the content's mastering peak for PQ when known (default 1000 cd/m²), 1000 cd/m² for
-HLG, and for log media the curve's own peak capped at 4000 cd/m² (so the knee starts above mid
-grey). Target peak: 203 cd/m² = SDR white. HDR reference white then lands at ≈ 0.79 linear (≈ 90 %
-on the sRGB curve).
+For PQ, the source peak is the content's mastering peak when known and 1000 cd/m² otherwise.
+Log media uses its curve's own peak capped at 4000 cd/m², keeping the knee above mid-grey.
+HDR sequence outputs use a 1000 cd/m² source peak. The EETF target peak is 203 cd/m², which it
+maps to SDR white. With the 1000 cd/m² source peak, HDR reference white lands at ≈ 0.79 linear
+(≈ 90% on the sRGB curve).
 
 ## Grading signal (`grade`)
 
@@ -114,11 +125,10 @@ else the mastering peak, clamped to 203…10 000 cd/m²; without metadata 1000 c
   the achromatic axis, after the ACES Reference Gamut Compression: for each channel
   d = (max − c)/max; distances below 0.8 are unchanged, distances from 0.8 to 1.25 are compressed
   into 0.8–1.0 with a power-1.2 curve. Colours within 80 % of the boundary are untouched.
-* **Display-referred wide-gamut input** (BT.2020 / P3 / PQ / HLG media into a narrower working
-  gamut) and
-* **Output** (BT.2020 working → BT.709 monitor/export): colours with a negative component are
-  desaturated towards their BT.709 luminance just enough to fit (`desaturate_into_gamut`); in-gamut
-  colours, such as BT.709 media in a wide-gamut sequence, come back exactly.
+* **Display-referred wide-gamut input** and **output from BT.2020 to BT.709** desaturate colours with
+  a negative component towards the target luminance (`desaturate_into_gamut`). HLG input mapped
+  into SDR BT.709 also desaturates colours with any component above SDR white. Both operations
+  move a colour only as far as the gamut boundary and preserve in-gamut colours.
 
 ## LUTs
 

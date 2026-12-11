@@ -196,6 +196,41 @@ fn interpret_footage_and_sequence_colour_settings() {
 }
 
 #[test]
+fn color_info_identifies_hlg_with_dolby_vision_8_4() {
+    let mut s = demo();
+    let clip = pick_clip(&mut s);
+    let item = s.active_sequence().unwrap().find_item(clip).unwrap().1.item;
+    let media = std::sync::Arc::make_mut(&mut s.project).item_mut(item).unwrap().as_media_mut().unwrap();
+    let video = media.info.video.as_mut().unwrap();
+    video.color = filmcraft_color::ColorInfo {
+        primaries: filmcraft_color::Primaries::Bt2020,
+        transfer: filmcraft_color::Transfer::Hlg,
+        matrix: filmcraft_color::Matrix::Bt2020Ncl,
+        range: filmcraft_color::Range::Limited,
+    };
+    video.dolby_vision = Some(filmcraft_media::DolbyVisionInfo {
+        profile: 8,
+        level: 5,
+        base_layer_compatibility_id: 4,
+        rpu_present: true,
+        enhancement_layer_present: false,
+        base_layer_present: true,
+    });
+    let info = s.execute("media.colorInfo", json!({"item": item.0})).unwrap();
+    assert_eq!(info["detected"], "rec2100-hlg");
+    assert_eq!(info["effective"], "rec2100-hlg");
+    assert_eq!(info["detectedLabel"], "iPhone HDR (HLG + Dolby Vision 8.4)");
+    assert_eq!(info["dolbyVision"]["level"], 5);
+    assert_eq!(info["dolbyVision"]["baseLayerCompatibilityId"], 4);
+    assert_eq!(info["dolbyVision"]["rpuPresent"], true);
+
+    s.execute("clip.interpretFootage", json!({"colorSpace": "rec709"})).unwrap();
+    let overridden = s.execute("media.colorInfo", json!({"item": item.0})).unwrap();
+    assert_eq!(overridden["effective"], "rec709");
+    assert_eq!(overridden["detectedLabel"], info["detectedLabel"]);
+}
+
+#[test]
 fn lumetri_presets_list_apply_and_thumbnails() {
     let mut s = demo();
     let clip = pick_clip(&mut s);

@@ -233,6 +233,7 @@ mod tests {
                 has_alpha: false,
                 bitrate: None,
                 hdr: None,
+                dolby_vision: None,
                 color_assumed: None,
             }),
             audio_streams: (audio > 0)

@@ -327,7 +327,10 @@ fn hdr_exports_signal_pq_and_hlg() {
         let f = src.video_frame(FrameRequest::full(Tick::ZERO)).unwrap();
         let back = filmcraft_render::colorman::decode(&Project::new("x"), ItemId(0), &f, 1, &ColorPipeline::REC709);
         let c = filmcraft_render::Image::unpremul(back.get(160, 90));
-        assert!(c[0] > 0.6 && c[1] < 0.05 && c[2] < 0.05, "{path}: {c:?}");
+        // HLG now uses the 100 cd/m² SDR OOTF; its saturated red fits the narrower 709 gamut
+        // at roughly 0.51 linear, while the PQ path remains above 0.6.
+        let min_red = if transfer == Transfer::Hlg { 0.45 } else { 0.6 };
+        assert!(c[0] > min_red && c[1] < 0.05 && c[2] < 0.05, "{path}: {c:?}");
         // ffprobe agrees
         let Some(ffprobe) = filmcraft_testkit::ffprobe_or_skip("hdr export signalling") else { continue };
         let out = std::process::Command::new(&ffprobe)
